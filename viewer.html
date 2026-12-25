@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-Hant" data-theme="eyecare">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統 v3.3｜唯讀分享版</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統 v3.4｜唯讀分享版</title>
   <script src="./coi-serviceworker.js" onerror="void 0"></script>
   <script>
     (function () {
@@ -26,11 +26,15 @@
       }
     };
   </script>
-  <script src="https://cdn.tailwindcss.com" onload="document.documentElement.classList.remove('offline-css')" onerror="document.documentElement.classList.add('offline-css')"></script>
+  <script
+    src="https://cdn.tailwindcss.com"
+    onload="document.documentElement.classList.remove('offline-css')"
+    onerror="document.documentElement.classList.add('offline-css')"
+  ></script>
   <script>window.__checkOfflineCss();</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style id="appMainStyle">
     * { box-sizing: border-box; }
     body {
@@ -689,11 +693,33 @@
         background: rgba(255, 255, 255, 0.98) !important;
         border-color: #cbd5e1 !important;
       }
-      #headerSecondaryTools.mobile-menu-open > button {
+      #headerSecondaryTools.mobile-menu-open > button,
+      #headerSecondaryTools.mobile-menu-open .hdr-dropdown-popover > button {
         width: 100%;
         justify-content: flex-start;
         padding: 0.55rem 0.75rem;
         font-size: 0.8125rem;
+      }
+      #headerSecondaryTools.mobile-menu-open .hdr-dropdown-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding-top: 0.35rem;
+        border-top: 1px solid rgba(51, 65, 85, 0.7);
+      }
+      #headerSecondaryTools.mobile-menu-open .hdr-dropdown-popover {
+        display: flex !important;
+        position: static !important;
+        width: 100% !important;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      #headerSecondaryTools.mobile-menu-open .hdr-dropdown-mobile-label {
+        display: block;
       }
 
       /* #8 棋盤在手機直屏的高度上限，確保棋盤＋雙備戰區＋快捷鍵一屏可見 */
@@ -818,6 +844,24 @@
       }
     }
 
+    /* 方案 B 桌機下拉選單與 #8 實戰未收錄合法落點樣式 */
+    .hdr-dropdown-popover {
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(71, 85, 105, 0.85);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    html[data-theme="light"] .hdr-dropdown-popover {
+      background: rgba(255, 255, 255, 0.98) !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14) !important;
+    }
+    .cell-legal-unrecorded {
+      border-color: rgba(34, 211, 238, 0.8) !important;
+      border-style: dashed !important;
+      background: rgba(8, 145, 178, 0.22) !important;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
     /* 離線版面保護下確保桌機維持完整展開 */
     @media (min-width: 1024px) {
       html.offline-css #aiToolBody { display: block !important; }
@@ -829,41 +873,42 @@
 </head>
 <body class="antialiased selection:bg-sky-500/30 selection:text-sky-100">
 
-  <!-- 頂部導航列（手機單行精簡＋桌機完整展開） -->
-  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-2.5 sm:px-5 py-1.5 lg:py-2.5">
-    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+  <!-- 頂部導航列（方案 B：桌機精簡核心＋🎨顯示／📦檔案兩組下拉選單；手機單行＋☰浮動選單） -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-2.5 sm:px-5 py-1.5 lg:py-2">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-base sm:text-lg shadow-lg shadow-sky-500/20 shrink-0">
           🧭
         </div>
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.3</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.4</button>
             <span id="readOnlyBadge" class="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/50 text-violet-200 text-[10px] font-extrabold shrink-0">👀 唯讀分享版</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
         <!-- 手機／小平板開局抽屜按鈕 -->
         <button id="mobileOpenDrawerBtn" type="button" class="lg:hidden px-2.5 py-1.5 rounded-xl bg-sky-600/30 hover:bg-sky-600/45 border border-sky-400/55 text-xs font-extrabold text-sky-100 transition flex items-center gap-1">
           <span>🔍</span><span>開局</span>
         </button>
 
-        <button id="openCloudSyncBtn" type="button" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-xs font-bold text-emerald-200 transition flex items-center gap-1.5">
+        <button id="openCloudSyncBtn" type="button" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-xs font-bold text-emerald-200 transition flex items-center gap-1.5 shrink-0">
           <span id="cloudDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
           <span id="cloudStatusLabel" class="truncate max-w-[92px] sm:max-w-none">🔄 同步最新進度</span>
-        </button><button id="openViewerGuideBtn" type="button" aria-label="操作教學" title="查看網頁操作教學（4 步快速上手）" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-400/50 text-xs font-extrabold text-sky-200 transition flex items-center gap-1 shrink-0"><span>❓</span><span class="hidden sm:inline">教學</span></button>
+        </button>
+        <button id="openViewerGuideBtn" type="button" aria-label="操作教學" title="查看網頁操作教學（4 步快速上手）" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-400/50 text-xs font-extrabold text-sky-200 transition flex items-center gap-1 shrink-0"><span>❓</span><span class="hidden sm:inline">教學</span></button>
 
         <!-- 手機／小平板更多工具選單開關 -->
         <button id="mobileMoreToolsBtn" type="button" aria-label="更多工具" title="更多工具與設定" class="lg:hidden px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-200 transition">
           ☰
         </button>
 
-        <!-- 次要工具群組（桌機橫向展開；手機點擊 ☰ 彈出浮動選單） -->
-        <div id="headerSecondaryTools" class="hidden lg:flex lg:flex-wrap lg:items-center lg:gap-1.5">
+        <!-- 工具群組（桌機精簡核心＋🎨顯示／📦檔案兩組下拉；手機點擊 ☰ 展開為扁平選單） -->
+        <div id="headerSecondaryTools" class="hidden lg:flex lg:items-center lg:gap-1.5">
           
 
           
@@ -872,37 +917,36 @@
 
           
 
-          
-
-          <button id="themeToggleBtn" type="button" title="切換外觀主題（護眼低藍光／高對比日間／深色）" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
-            🌿 護眼
-          </button>
-
-          <button id="largeBoardToggleBtn" type="button" title="切換棋盤大字高辨識模式（放大字級與藍橘邊框對比）" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
-            🔠 大字：關
-          </button>
-
-          <button id="dirDotsToggleBtn" type="button" title="開關棋子四周的合法移動方向小圓點提示" class="px-2.5 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/45 text-xs font-bold text-sky-200 transition">
-            🧭 方向點：開
-          </button>
-
-          <button id="threatWarnToggleBtn" type="button" title="開關敵方一步吃王／衝線危險格紅框警示" class="px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/45 text-xs font-bold text-rose-200 transition">
-            ⚠️ 威脅框：開
-          </button>
-
-          <button id="coordRulerToggleBtn" type="button" title="開關棋盤外緣座標標尺（x=0~3 / y=0~3）" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
-            📐 座標尺：關
-          </button>
-
-          <button id="openHotkeyBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
-            ⌨️ 快捷鍵
-          </button>
-
-          
-
-          
-
-          
+          <!-- 方案 B 下拉 1：🎨 顯示與快捷設定 -->
+          <div id="displayMenuWrap" class="hdr-dropdown-wrap relative">
+            <button id="displayMenuBtn" type="button" aria-expanded="false" title="外觀主題、大字、方向點、威脅框、座標尺與快捷鍵設定" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition shrink-0">
+              <span>🎨 顯示</span><span class="text-[10px] text-slate-400">▾</span>
+            </button>
+            <div class="hdr-dropdown-mobile-label hidden px-2 pt-0.5 text-[10px] font-extrabold text-slate-400">🎨 顯示設定</div>
+            <div id="displayMenuPopover" class="hdr-dropdown-popover hidden lg:absolute lg:right-0 lg:top-[calc(100%+6px)] lg:z-50 lg:w-52 lg:rounded-xl lg:p-2 flex-col gap-1.5">
+              <button id="themeToggleBtn" type="button" title="切換外觀主題（護眼低藍光／高對比日間／深色）" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                🌿 護眼
+              </button>
+              <button id="largeBoardToggleBtn" type="button" title="切換棋盤大字高辨識模式（放大字級與藍橘邊框對比）" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                🔠 大字：關
+              </button>
+              <button id="dirDotsToggleBtn" type="button" title="開關棋子四周的合法移動方向小圓點提示" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/45 text-xs font-bold text-sky-200 transition">
+                🧭 方向點：開
+              </button>
+              <button id="threatWarnToggleBtn" type="button" title="開關敵方一步吃王／衝線危險格紅框警示" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/45 text-xs font-bold text-rose-200 transition">
+                ⚠️ 威脅框：開
+              </button>
+              <button id="coordRulerToggleBtn" type="button" title="開關棋盤外緣座標標尺（x=0~3 / y=0~3）" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                📐 座標尺：關
+              </button>
+              <button id="openHotkeyBtn" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                ⌨️ 快捷鍵
+              </button>
+              <button id="openProvenManagerBtn" type="button" title="管理、匯出／匯入與雲端同步 0ms 必勝攻略快取表" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/45 text-xs font-bold text-emerald-200 transition">
+                ⚡ 必勝快取同步
+              </button>
+            </div>
+          </div>
 
           
         </div>
@@ -937,7 +981,7 @@
       <!-- 手機／平板專屬：篩到唯一定位自動載入並關閉抽屜 -->
       <label class="lg:hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-sky-950/45 border border-sky-500/35 text-[11px] font-bold text-sky-100 cursor-pointer select-none">
         <span>⚡ 雙王篩到剩 1 組開局時自動載入</span>
-        <input id="autoOpenSingleToggle" type="checkbox" checked="" class="w-4 h-4 rounded accent-sky-400 cursor-pointer shrink-0">
+        <input id="autoOpenSingleToggle" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400 cursor-pointer shrink-0" />
       </label>
 
       <!-- 1. 規格篩選 -->
@@ -1220,8 +1264,7 @@
   <!-- 通知條（手機頂部置中不攔截點擊 / 桌機右下角） -->
   <div id="toastBanner" class="hidden fixed top-14 left-1/2 -translate-x-1/2 lg:top-auto lg:left-auto lg:translate-x-0 lg:bottom-4 lg:right-4 z-[65] max-w-[92vw] lg:max-w-sm px-3.5 py-2 lg:px-4 lg:py-2.5 rounded-full lg:rounded-xl border text-xs sm:text-sm font-bold shadow-2xl pointer-events-none lg:pointer-events-auto text-center lg:text-left transition-all duration-200"></div>
 
-  
-  <script id="appMainScript">
+    <script id="appMainScript">
     'use strict';
 
     // 啟動最早期捕捉純淨靜態 HTML 模板（早於 UI.renderAll 與 Tailwind 動態注入），供編輯版內建一鍵生成朋友觀看版使用
@@ -1254,8 +1297,8 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: true,
-      APP_VERSION: 'v3.3',
-      APP_BUILD_DATE: '2026.12.25',
+      APP_VERSION: 'v3.4',
+      APP_BUILD_DATE: '2026.12.26',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
       VIEWER_CACHE_KEY: 'ocean_chess_viewer_cache_v1',
@@ -1265,6 +1308,7 @@
       CLOUD_WRITE_KEY_STORAGE: 'pukapuka_cloud_write_key_v1',
       CLOUD_SYNC_HASH_KEY: 'ocean_chess_cloud_sync_hash_v1',
       CLOUD_SYNC_META_KEY: 'ocean_chess_cloud_sync_meta_v1',
+      PROVEN_CLOUD_SYNC_KEY: 'ocean_chess_proven_cloud_sync_v1',
       SNAPSHOT_DB_NAME: 'ocean_chess_snapshots_db_v1',
       SNAPSHOT_STORE: 'snapshots',
       MAX_LOCAL_SNAPSHOTS: 20,
@@ -1612,13 +1656,14 @@
         return Math.max(1, TreeUtils.countTreeRoutes(node.next, depth + 1));
       },
 
-      // #13 計算開局收尾完整度統計（已收尾葉數 / 總葉數 / 百分比）
+      // #13 計算開局收尾完整度統計（已收尾葉數 / 總葉數 / 百分比；只要尚有未收尾上限 99% 防誤導）
       getCompletionStats(node) {
         const ongoingLeaves = TreeUtils.countOngoingNodes(node);
         const totalRoutes = Math.max(1, TreeUtils.countTreeRoutes(node));
         const closedLeaves = Math.max(0, totalRoutes - ongoingLeaves);
         const totalLeaves = closedLeaves + ongoingLeaves;
-        const pct = totalLeaves > 0 ? Math.round((closedLeaves / totalLeaves) * 100) : 0;
+        let pct = totalLeaves > 0 ? Math.round((closedLeaves / totalLeaves) * 100) : 0;
+        if (ongoingLeaves > 0 && pct >= 100) pct = 99;
         return { totalLeaves, closedLeaves, ongoingLeaves, pct };
       },
 
@@ -2039,6 +2084,17 @@
             mover.type = 'G';
           }
         }
+      },
+
+      makePassStep(side = 'enemy', customLabel = '敵方任意走（非解殺・略過）') {
+        const label = String(customLabel || '敵方任意走（非解殺・略過）');
+        return {
+          side,
+          move: { action: 'pass', text: label, note: '' },
+          label,
+          tag: '任意走',
+          next: null
+        };
       },
 
       formatMoveToStep(side, mv, customTag = '') {
@@ -7096,6 +7152,100 @@
         return 0;
       }
 
+      function encodeProvenBase64(maxEntries = 0) {
+        const raw = mainCore.exportProvenBatch();
+        const total = Math.floor(raw.length / 7);
+        if (total === 0) return '';
+        let entries = [];
+        for (let i = 0; i < total; i++) {
+          const o = i * 7;
+          entries.push([raw[o], raw[o + 1], raw[o + 2], raw[o + 3], raw[o + 4], raw[o + 5], raw[o + 6]]);
+        }
+        if (maxEntries > 0 && entries.length > maxEntries) {
+          entries.sort((a, b) => (a[3] - b[3]));
+          entries = entries.slice(0, maxEntries);
+        }
+        const bytes = new Uint8Array(entries.length * 11);
+        const dv = new DataView(bytes.buffer);
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          const p = i * 11;
+          const packedMeta = ((e[0] & 0x1fffff) >>> 0)
+            | (((e[4] ? 1 : 0) & 1) << 21)
+            | (((e[5] & 7) << 22))
+            | (((e[6] & 7) << 25));
+          dv.setUint32(p, packedMeta >>> 0, true);
+          dv.setUint32(p + 4, (e[1] >>> 0), true);
+          dv.setUint16(p + 8, (e[2] & 0xffff), true);
+          dv.setUint8(p + 10, Math.max(1, Math.min(255, Number(e[3]) || 1)));
+        }
+        let bin = '';
+        const CHUNK = 8192;
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(bytes.length, i + CHUNK)));
+        }
+        return 'PPW1:' + btoa(bin);
+      }
+
+      function decodeProvenBase64(str) {
+        const s = String(str || '').trim();
+        if (!s) return [];
+        const b64 = s.startsWith('PPW1:') ? s.slice(5) : s;
+        const bin = atob(b64);
+        if (bin.length === 0 || bin.length % 11 !== 0) {
+          throw new Error('必勝快取編碼長度不正確');
+        }
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const dv = new DataView(bytes.buffer);
+        const count = bin.length / 11;
+        const batch = new Array(count * 7);
+        for (let i = 0; i < count; i++) {
+          const p = i * 11;
+          const meta = dv.getUint32(p, true);
+          const cHi = meta & 0x1fffff;
+          const wt = (meta >>> 21) & 1;
+          const cols = (meta >>> 22) & 7;
+          const rows = (meta >>> 25) & 7;
+          const cLo = dv.getUint32(p + 4, true);
+          const bestMove = dv.getUint16(p + 8, true);
+          const matePlies = dv.getUint8(p + 10);
+          const o = i * 7;
+          batch[o] = cHi;
+          batch[o + 1] = cLo;
+          batch[o + 2] = bestMove;
+          batch[o + 3] = matePlies;
+          batch[o + 4] = wt;
+          batch[o + 5] = cols || 4;
+          batch[o + 6] = rows || 3;
+        }
+        return batch;
+      }
+
+      function importProvenPayload(rawInput) {
+        if (!rawInput) return { total: 0, added: 0 };
+        let batch = null;
+        if (typeof rawInput === 'string') {
+          const trimmed = rawInput.trim();
+          if (trimmed.startsWith('PPW1:')) {
+            batch = decodeProvenBase64(trimmed);
+          } else {
+            const parsed = JSON.parse(trimmed);
+            return importProvenPayload(parsed);
+          }
+        } else if (Array.isArray(rawInput)) {
+          batch = rawInput;
+        } else if (typeof rawInput === 'object') {
+          if (typeof rawInput.provenB64 === 'string') batch = decodeProvenBase64(rawInput.provenB64);
+          else if (typeof rawInput.provenCacheB64 === 'string') batch = decodeProvenBase64(rawInput.provenCacheB64);
+          else if (Array.isArray(rawInput.provenCache)) batch = rawInput.provenCache;
+          else if (Array.isArray(rawInput.batch)) batch = rawInput.batch;
+        }
+        if (!Array.isArray(batch) || batch.length < 7) return { total: 0, added: 0 };
+        const added = ingestProvenBatch(batch);
+        return { total: Math.floor(batch.length / 7), added };
+      }
+
       return {
         createFastPos: mainCore.createFastPos,
         getPosHash: mainCore.getPosHash,
@@ -7111,6 +7261,10 @@
         lookupProvenWin,
         ingestProvenBatch,
         recordExternalProvenWin,
+        exportProvenBatch: mainCore.exportProvenBatch,
+        encodeProvenBase64,
+        decodeProvenBase64,
+        importProvenPayload,
         hydrateProvenCacheFromDB,
         clearProvenCache,
         getProvenCacheSize: () => mainCore.getProvenSize(),
@@ -7718,6 +7872,7 @@
           let bestNodes = 0;
           let bestNps = 0;
           let lastUiPaint = 0;
+          let lastPanelPaint = 0;
 
           const buildCurrentResult = () => {
             const p1 = pvMap.get(1);
@@ -7846,7 +8001,11 @@
                   const snapshot = buildCurrentResult();
                   if (snapshot) {
                     Store.state.aiResult = snapshot;
-                    UI.renderAiResultPanel();
+                    const panelBusy = typeof UI !== 'undefined' && typeof UI.isAiPanelPointerActive === 'function' && UI.isAiPanelPointerActive();
+                    if (!panelBusy && (now - (lastPanelPaint || 0) >= 260)) {
+                      lastPanelPaint = now;
+                      UI.renderAiResultPanel();
+                    }
                   }
                 }
               } else if (line.startsWith('bestmove ')) {
@@ -8057,6 +8216,10 @@
         replaceMode: false,
         recordSelectedFrom: null,
         recordSelectedDrop: null,
+        navSelectedFrom: null,
+        navSelectedDrop: null,
+        skipAdoptDiffSession: false,
+        syncProvenToCloud: true,
         hoverPreview: null,
         multiTargetPicker: null,
         aiRunning: false,
@@ -8474,8 +8637,8 @@
         if (btn) {
           btn.textContent = on ? '🔠 大字：開' : '🔠 大字：關';
           btn.className = on
-            ? 'px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/60 text-xs font-extrabold text-sky-100 transition'
-            : 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition';
+            ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/60 text-xs font-extrabold text-sky-100 transition'
+            : 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition';
         }
         if (persist) {
           try { localStorage.setItem(Config.LARGE_BOARD_KEY, on ? '1' : '0'); } catch (_) {}
@@ -8493,8 +8656,8 @@
         if (btn) {
           btn.textContent = on ? '🧭 方向點：開' : '🧭 方向點：關';
           btn.className = on
-            ? 'px-2.5 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/45 text-xs font-bold text-sky-200 transition'
-            : 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-400 transition';
+            ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/45 text-xs font-bold text-sky-200 transition'
+            : 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-400 transition';
         }
         if (persist) {
           try { localStorage.setItem(Config.PIECE_DIR_DOTS_KEY, on ? '1' : '0'); } catch (_) {}
@@ -8509,8 +8672,8 @@
         if (btn) {
           btn.textContent = on ? '⚠️ 威脅框：開' : '⚠️ 威脅框：關';
           btn.className = on
-            ? 'px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/45 text-xs font-bold text-rose-200 transition'
-            : 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-400 transition';
+            ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/45 text-xs font-bold text-rose-200 transition'
+            : 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-400 transition';
         }
         if (persist) {
           try { localStorage.setItem(Config.THREAT_WARN_KEY, on ? '1' : '0'); } catch (_) {}
@@ -8532,18 +8695,18 @@
         if (btn) {
           btn.textContent = on ? '📐 座標尺：開' : '📐 座標尺：關';
           btn.className = on
-            ? 'px-2.5 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/60 border border-amber-400/50 text-xs font-bold text-amber-200 transition'
-            : 'px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition';
+            ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-950/60 hover:bg-amber-900/60 border border-amber-400/50 text-xs font-bold text-amber-200 transition'
+            : 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition';
         }
         if (persist) {
           try { localStorage.setItem(Config.COORD_RULER_KEY, on ? '1' : '0'); } catch (_) {}
         }
       },
 
-      // #14 一鍵連續跳轉至下一個「我方未收尾」節點（先掃目前開局，再自動輪詢全庫）
+      // #14 一鍵連續跳轉至下一個未收尾節點（涵蓋我方待收尾、敵方待補應手、空分支與漏標終局，與計數 100% 對齊）
       jumpToNextUnfinishedNode() {
         if (Config.READ_ONLY_MODE) return false;
-        const all = Audit.scanOngoingMeNodes('all');
+        const all = Audit.scanAllOngoingNodes('all');
         if (all.length === 0) {
           Utils.showToast('🎉 全庫所有開局都已 100% 收尾，沒有待補節點！');
           return false;
@@ -8568,9 +8731,12 @@
         Store.state.countedWinInCurrentRun = false;
         Store.state.countedBranchHitsInRun.clear();
         Store.state.revealColdForNode = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         if (changedOp) FastAI.clearPersistentTT();
         UI.renderAll();
-        Utils.showToast(`⏭ 已跳至未收尾節點（${nextIdx + 1}/${ordered.length}）：${target.opTitle}・第 ${target.plies} 半步`);
+        const kindTag = target.kindLabel ? `【${target.kindLabel}】` : '';
+        Utils.showToast(`⏭ 已跳至未收尾（${nextIdx + 1}/${ordered.length}）${kindTag}：${target.opTitle}・第 ${target.plies} 半步`);
         return true;
       },
 
@@ -8773,6 +8939,22 @@
             : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.openings) ? data.openings : null));
           if (!arr || arr.length === 0) throw new Error('雲端資料為空或格式不符');
 
+          // #4 若雲端資料附帶壓縮必勝快取表，立即自動匯入合併（不影響開局比對雜湊）
+          let cloudProvenAdded = 0;
+          const syncedProvenB64 = (typeof data?.provenB64 === 'string' && data.provenB64)
+            || (arr[0] && typeof arr[0]._syncProvenB64 === 'string' && arr[0]._syncProvenB64)
+            || '';
+          if (arr[0] && '_syncProvenB64' in arr[0]) delete arr[0]._syncProvenB64;
+          if (syncedProvenB64) {
+            try {
+              const imp = FastAI.importProvenPayload(syncedProvenB64);
+              cloudProvenAdded = imp.added || 0;
+              UI.updateProvenCacheBadge();
+            } catch (pErr) {
+              console.warn('雲端必勝快取解碼略過:', pErr);
+            }
+          }
+
           const rawCloudHash = Utils.fnv1aHash(JSON.stringify(arr));
           const normalizedCloud = arr.map((op, i) => TreeUtils.normalizeOpening(op, i));
           const cloudHash = Utils.fnv1aHash(JSON.stringify(normalizedCloud));
@@ -8789,7 +8971,10 @@
           }
 
           Store.applyCloudOpenings(normalizedCloud, cloudHash, rawCloudHash);
-          if (!silent) Utils.showToast(`☁️ 已同步最新進度（共 ${Store.openings.length} 組開局）！`);
+          if (!silent) {
+            const pNote = cloudProvenAdded > 0 ? `・補進 ${cloudProvenAdded.toLocaleString()} 盤必勝快取` : '';
+            Utils.showToast(`☁️ 已同步最新進度（共 ${Store.openings.length} 組開局${pNote}）！`);
+          }
         } catch (err) {
           console.warn('雲端拉取失敗:', err);
           Store.state.cloudStatus = 'error';
@@ -9017,6 +9202,8 @@
         Store.state.replaceMode = false;
         Store.state.recordSelectedFrom = null;
         Store.state.recordSelectedDrop = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         Store.state.hoverPreview = null;
         Store.state.multiTargetPicker = null;
         Store.state.revealColdForNode = null;
@@ -9034,6 +9221,8 @@
         Store.state.replaceMode = false;
         Store.state.recordSelectedFrom = null;
         Store.state.recordSelectedDrop = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         Store.state.hoverPreview = null;
         Store.state.multiTargetPicker = null;
         Store.state.revealColdForNode = null;
@@ -9087,6 +9276,8 @@
         Store.state.replaceMode = false;
         Store.state.recordSelectedFrom = null;
         Store.state.recordSelectedDrop = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         Store.state.hoverPreview = null;
         Store.state.multiTargetPicker = null;
         Store.state.revealColdForNode = null;
@@ -9104,6 +9295,8 @@
         Store.state.replaceMode = false;
         Store.state.recordSelectedFrom = null;
         Store.state.recordSelectedDrop = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         Store.state.hoverPreview = null;
         Store.state.multiTargetPicker = null;
         Store.state.revealColdForNode = null;
@@ -9118,6 +9311,8 @@
         Store.state.replaceMode = Config.READ_ONLY_MODE ? false : isReplace;
         Store.state.recordSelectedFrom = null;
         Store.state.recordSelectedDrop = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         Store.state.multiTargetPicker = null;
         UI.renderCenterPanel();
         UI.renderRightPanel();
@@ -9128,6 +9323,8 @@
         Store.state.replaceMode = false;
         Store.state.recordSelectedFrom = null;
         Store.state.recordSelectedDrop = null;
+        Store.state.navSelectedFrom = null;
+        Store.state.navSelectedDrop = null;
         UI.renderCenterPanel();
         UI.renderRightPanel();
       },
@@ -9654,7 +9851,7 @@
         return items;
       },
 
-      // #13 掃描目前開局或全庫中「我方回合的未收尾 (ongoing) 節點」，依實戰遇敵熱度優先排序，供批次排隊雙核深算
+      // #13 掃描目前開局或全庫中「我方回合的未收尾 (ongoing / null / []) 節點」，依實戰遇敵熱度優先排序，供批次排隊雙核深算
       scanOngoingMeNodes(scope = 'current') {
         const items = [];
         const indices = scope === 'all'
@@ -9671,21 +9868,26 @@
               enemy: [...(op.initial?.bench?.enemy || [])]
             };
 
-            function walk(node, board, bench, side, parentStep, pathSteps) {
+            function walk(node, board, bench, side, parentStep, pathSteps, depth = 0) {
+              if (depth > 60) return;
               const myKing = board.find((p) => p.side === 'me' && p.type === 'K');
               const enKing = board.find((p) => p.side === 'enemy' && p.type === 'K');
               if (!myKing || !enKing) return;
               if (Rules.isKingRushedSafe(board, 'me', op.cols, op.rows) || Rules.isKingRushedSafe(board, 'enemy', op.cols, op.rows)) return;
 
-              const isUnclosed = !node || (TreeUtils.isTerminalNode(node) && node.win === 'ongoing');
+              const isEmptyArr = Array.isArray(node) && node.length === 0;
+              const isUnclosed = !node || isEmptyArr || (TreeUtils.isTerminalNode(node) && node.win !== 'capture' && node.win !== 'goal');
               if (isUnclosed) {
                 if (side === 'me') {
                   const enemyHitCount = parentStep && parentStep.side === 'enemy' ? (Number(parentStep.hitCount) || 0) : 0;
+                  const pathSigs = pathSteps.map((s) => Rules.moveSignature(s));
                   items.push({
-                    uid: `${opIdx}|${pathSteps.map((s) => Rules.moveSignature(s)).join('>')}`,
+                    uid: `${op.id || opIdx}|${pathSigs.join('>')}`,
+                    opId: op.id || '',
                     opIdx,
                     opTitle: op.title,
                     path: [...pathSteps],
+                    pathSigs,
                     plies: pathSteps.length,
                     board: board.map((p) => ({ ...p })),
                     bench: { me: [...bench.me], enemy: [...bench.enemy] },
@@ -9708,11 +9910,11 @@
                 const nbn = { me: [...bench.me], enemy: [...bench.enemy] };
                 Rules.applyMoveToState(nb, nbn, step, op.cols);
                 const nextSide = step.side === 'me' ? 'enemy' : 'me';
-                walk(step.next, nb, nbn, nextSide, step, [...pathSteps, step]);
+                walk(step.next, nb, nbn, nextSide, step, [...pathSteps, step], depth + 1);
               }
             }
 
-            walk(op.tree, initBoard, initBench, 'me', null, []);
+            walk(op.tree, initBoard, initBench, 'me', null, [], 0);
           } catch (err) {
             console.warn('掃描未收尾節點略過異常開局:', op.title, err);
           }
@@ -9720,6 +9922,106 @@
 
         items.sort((a, b) => (b.enemyHitCount - a.enemyHitCount) || (a.plies - b.plies));
         return items;
+      },
+
+      // 完整掃描所有與 countOngoingNodes 對應的未收尾節點（含我方待收尾、敵方待補應手、空陣列 []、盤面已勝卻漏標終局）
+      scanAllOngoingNodes(scope = 'all') {
+        const items = [];
+        const indices = scope === 'all'
+          ? Store.openings.map((_, i) => i)
+          : (Store.openings[Store.state.openingIndex] ? [Store.state.openingIndex] : []);
+
+        indices.forEach((opIdx) => {
+          const op = Store.openings[opIdx];
+          if (!op) return;
+          try {
+            const initBoard = (op.initial?.board || []).map((p) => ({ ...p }));
+            const initBench = {
+              me: [...(op.initial?.bench?.me || [])],
+              enemy: [...(op.initial?.bench?.enemy || [])]
+            };
+
+            function walk(node, board, bench, side, parentStep, pathSteps, depth = 0) {
+              if (depth > 60) return;
+              const isEmptyArr = Array.isArray(node) && node.length === 0;
+              const isUnclosed = !node || isEmptyArr || (TreeUtils.isTerminalNode(node) && node.win !== 'capture' && node.win !== 'goal');
+              if (isUnclosed) {
+                const myKing = board.find((p) => p.side === 'me' && p.type === 'K');
+                const enKing = board.find((p) => p.side === 'enemy' && p.type === 'K');
+                const meWon = !enKing || Rules.isKingRushedSafe(board, 'me', op.cols, op.rows);
+                const enemyWon = !myKing || Rules.isKingRushedSafe(board, 'enemy', op.cols, op.rows);
+                let kind = side === 'me' ? 'me_ongoing' : 'enemy_ongoing';
+                let kindLabel = side === 'me' ? '我方待收尾' : '敵方待補應手';
+                if (meWon) {
+                  kind = 'unmarked_win';
+                  kindLabel = '盤面已勝但漏標終局';
+                } else if (enemyWon) {
+                  kind = 'enemy_won';
+                  kindLabel = '敵方已勝路線（需回溯修正）';
+                } else if (isEmptyArr) {
+                  kindLabel = side === 'me' ? '我方空分支' : '敵方空分支';
+                }
+                const pathSigs = pathSteps.map((s) => Rules.moveSignature(s));
+                items.push({
+                  uid: `${op.id || opIdx}|${pathSigs.join('>')}`,
+                  opId: op.id || '',
+                  opIdx,
+                  opTitle: op.title,
+                  path: [...pathSteps],
+                  pathSigs,
+                  plies: pathSteps.length,
+                  side,
+                  kind,
+                  kindLabel,
+                  node,
+                  parentStep
+                });
+                return;
+              }
+              if (TreeUtils.isTerminalNode(node)) return;
+
+              const list = Array.isArray(node) ? node : [node];
+              for (const step of list) {
+                if (!step || TreeUtils.isTerminalNode(step)) continue;
+                const nb = board.map((p) => ({ ...p }));
+                const nbn = { me: [...bench.me], enemy: [...bench.enemy] };
+                if (step.move) Rules.applyMoveToState(nb, nbn, step, op.cols);
+                const nextSide = step.side === 'me' ? 'enemy' : 'me';
+                walk(step.next, nb, nbn, nextSide, step, [...pathSteps, step], depth + 1);
+              }
+            }
+
+            walk(op.tree, initBoard, initBench, 'me', null, [], 0);
+          } catch (err) {
+            console.warn('全類型未收尾掃描略過異常開局:', op.title, err);
+          }
+        });
+
+        return items;
+      },
+
+      // 依 opId 與走法簽章重定位最新決策樹節點（即使歷經雲端同步、復原或拖拉排序也不失效）
+      resolveNodeBySigs(opId, opIdxHint, pathSigs = []) {
+        let opIdx = -1;
+        if (opId) opIdx = Store.openings.findIndex((o) => o && o.id === opId);
+        if (opIdx < 0 && Number.isInteger(opIdxHint) && Store.openings[opIdxHint]) opIdx = opIdxHint;
+        if (opIdx < 0) return null;
+        const op = Store.openings[opIdx];
+        let curr = op.tree;
+        let parentStep = null;
+        const resolvedPath = [];
+        for (let i = 0; i < pathSigs.length; i++) {
+          const sig = pathSigs[i];
+          if (!curr || TreeUtils.isTerminalNode(curr)) return null;
+          const matched = Array.isArray(curr)
+            ? curr.find((c) => c && Rules.moveSignature(c) === sig)
+            : (Rules.moveSignature(curr) === sig ? curr : null);
+          if (!matched) return null;
+          resolvedPath.push(matched);
+          parentStep = matched;
+          curr = matched.next;
+        }
+        return { op, opIdx, path: resolvedPath, parentStep, node: curr };
       },
 
       // 確認某節點目前是否仍掛載於指定開局路徑上（避免批次替換上層後誤動已丟棄的子樹）
@@ -9739,13 +10041,29 @@
         return curr === expectedNode;
       },
 
-      // 非同步掃描本局或全庫的深層更快殺法（Option B：≤5手 / ≤8手 / ≤12手 / 不限手數；僅掃大於 4 手勝的路線，優先使用 Fairy-Stockfish WASM）
+      // #19 跨次掃描快取（依盤面雜湊記錄已驗證之深度／時間／最佳殺法，切換目標手數時不重複重算已驗證局面）
+      _fasterMateMemo: new Map(),
+
+      clearFasterMateMemo() {
+        Audit._fasterMateMemo.clear();
+      },
+
+      getFasterMateMemoSize() {
+        return Audit._fasterMateMemo.size;
+      },
+
+      // 非同步掃描本局或全庫的深層更快殺法（Option B：≤5手 / ≤8手 / ≤12手 / 不限手數；僅掃大於 4 手勝的路線，支援斷點續掃與跨次快取）
       async scanFasterMatesAsync(options = {}) {
         const {
           scope = 'current',
           maxTargetMoves = 8, // 5, 8, 12, or 0 (unlimited)
           minRecordedMoves = 4, // 大於四手才掃（recordedMoves > 4 => recordedPlies > 7）
           includeOngoingMe = false,
+          ignoreMemo = false,
+          resumeCandidates = null,
+          startIdx = 0,
+          initialItems = null,
+          initialMemoHits = 0,
           isCancelled = () => false,
           onProgress = null
         } = options;
@@ -9755,101 +10073,111 @@
         const perNodeTimeSec = maxTargetMoves === 5 ? 4 : maxTargetMoves === 8 ? 7 : maxTargetMoves === 12 ? 12 : 18;
         const perNodeMaxDepth = maxTargetMoves === 5 ? 14 : maxTargetMoves === 8 ? 18 : maxTargetMoves === 12 ? 24 : 28;
 
-        const targetOpIndices = scope === 'all'
-          ? Store.openings.map((_, idx) => idx)
-          : (Store.openings[Store.state.openingIndex] ? [Store.state.openingIndex] : []);
+        let candidates;
+        if (Array.isArray(resumeCandidates) && resumeCandidates.length > 0) {
+          candidates = resumeCandidates;
+        } else {
+          const targetOpIndices = scope === 'all'
+            ? Store.openings.map((_, idx) => idx)
+            : (Store.openings[Store.state.openingIndex] ? [Store.state.openingIndex] : []);
 
-        const candidates = [];
-        for (const opIdx of targetOpIndices) {
-          const op = Store.openings[opIdx];
-          if (!op) continue;
-          try {
-            const initBoard = (op.initial?.board || []).map((p) => ({ ...p }));
-            const initBench = {
-              me: [...(op.initial?.bench?.me || [])],
-              enemy: [...(op.initial?.bench?.enemy || [])]
-            };
+          candidates = [];
+          for (const opIdx of targetOpIndices) {
+            const op = Store.openings[opIdx];
+            if (!op) continue;
+            try {
+              const initBoard = (op.initial?.board || []).map((p) => ({ ...p }));
+              const initBench = {
+                me: [...(op.initial?.bench?.me || [])],
+                enemy: [...(op.initial?.bench?.enemy || [])]
+              };
 
-            function collect(node, b, bn, turnSide, parentStep, pathSteps) {
-              const myK = b.find((p) => p.side === 'me' && p.type === 'K');
-              const enK = b.find((p) => p.side === 'enemy' && p.type === 'K');
-              if (!myK || !enK) return;
-              if (Rules.isKingRushedSafe(b, 'enemy', op.cols, op.rows)) return;
-              if (Rules.isKingRushedSafe(b, 'me', op.cols, op.rows)) return;
+              function collect(node, b, bn, turnSide, parentStep, pathSteps) {
+                const myK = b.find((p) => p.side === 'me' && p.type === 'K');
+                const enK = b.find((p) => p.side === 'enemy' && p.type === 'K');
+                if (!myK || !enK) return;
+                if (Rules.isKingRushedSafe(b, 'enemy', op.cols, op.rows)) return;
+                if (Rules.isKingRushedSafe(b, 'me', op.cols, op.rows)) return;
 
-              const isTerm = !node || TreeUtils.isTerminalNode(node);
-              if (turnSide === 'me') {
-                if (isTerm) {
-                  const isOngoing = !node || node.win === 'ongoing';
-                  if (includeOngoingMe && isOngoing) {
-                    candidates.push({
-                      opIdx,
-                      opTitle: op.title,
-                      path: [...pathSteps],
-                      parentStep,
-                      node,
-                      board: b.map((p) => ({ ...p })),
-                      bench: { me: [...bn.me], enemy: [...bn.enemy] },
-                      cols: op.cols,
-                      rows: op.rows,
-                      recordedPlies: Infinity,
-                      isOngoingLeaf: true
-                    });
+                const isTerm = !node || TreeUtils.isTerminalNode(node);
+                if (turnSide === 'me') {
+                  if (isTerm) {
+                    const isOngoing = !node || node.win === 'ongoing';
+                    if (includeOngoingMe && isOngoing) {
+                      candidates.push({
+                        opIdx,
+                        opId: op.id || '',
+                        opTitle: op.title,
+                        path: [...pathSteps],
+                        pathSigs: pathSteps.map((s) => Rules.moveSignature(s)),
+                        parentStep,
+                        node,
+                        board: b.map((p) => ({ ...p })),
+                        bench: { me: [...bn.me], enemy: [...bn.enemy] },
+                        cols: op.cols,
+                        rows: op.rows,
+                        recordedPlies: Infinity,
+                        isOngoingLeaf: true
+                      });
+                    }
+                    return;
                   }
-                  return;
+                  if (!Array.isArray(node) && node.side === 'me') {
+                    const recordedPlies = TreeUtils.getWorstWinPlies(node);
+                    // 僅掃「大於 4 手勝」（>7半步）的既有必勝路線（若為未收尾樹則視勾選決定）
+                    if ((recordedPlies < Infinity && recordedPlies > minRecordedPlies) || (includeOngoingMe && recordedPlies === Infinity)) {
+                      candidates.push({
+                        opIdx,
+                        opId: op.id || '',
+                        opTitle: op.title,
+                        path: [...pathSteps],
+                        pathSigs: pathSteps.map((s) => Rules.moveSignature(s)),
+                        parentStep,
+                        node,
+                        board: b.map((p) => ({ ...p })),
+                        bench: { me: [...bn.me], enemy: [...bn.enemy] },
+                        cols: op.cols,
+                        rows: op.rows,
+                        recordedPlies,
+                        isOngoingLeaf: false
+                      });
+                    }
+                  }
                 }
-                if (!Array.isArray(node) && node.side === 'me') {
-                  const recordedPlies = TreeUtils.getWorstWinPlies(node);
-                  // 僅掃「大於 4 手勝」（>7半步）的既有必勝路線（若為未收尾樹則視勾選決定）
-                  if ((recordedPlies < Infinity && recordedPlies > minRecordedPlies) || (includeOngoingMe && recordedPlies === Infinity)) {
-                    candidates.push({
-                      opIdx,
-                      opTitle: op.title,
-                      path: [...pathSteps],
-                      parentStep,
-                      node,
-                      board: b.map((p) => ({ ...p })),
-                      bench: { me: [...bn.me], enemy: [...bn.enemy] },
-                      cols: op.cols,
-                      rows: op.rows,
-                      recordedPlies,
-                      isOngoingLeaf: false
-                    });
+
+                if (isTerm) return;
+                const list = Array.isArray(node) ? node : [node];
+                for (const step of list) {
+                  if (!step || !step.move) continue;
+                  if (step.move.action !== 'pass' && !Rules.validateStepOnBoard(b, bn, step, op.cols, op.rows).valid) {
+                    continue;
                   }
+                  const nb = b.map((p) => ({ ...p }));
+                  const nbn = { me: [...bn.me], enemy: [...bn.enemy] };
+                  Rules.applyMoveToState(nb, nbn, step, op.cols);
+                  collect(step.next, nb, nbn, step.side === 'me' ? 'enemy' : 'me', step, [...pathSteps, step]);
                 }
               }
 
-              if (isTerm) return;
-              const list = Array.isArray(node) ? node : [node];
-              for (const step of list) {
-                if (!step || !step.move) continue;
-                if (step.move.action !== 'pass' && !Rules.validateStepOnBoard(b, bn, step, op.cols, op.rows).valid) {
-                  continue;
-                }
-                const nb = b.map((p) => ({ ...p }));
-                const nbn = { me: [...bn.me], enemy: [...bn.enemy] };
-                Rules.applyMoveToState(nb, nbn, step, op.cols);
-                collect(step.next, nb, nbn, step.side === 'me' ? 'enemy' : 'me', step, [...pathSteps, step]);
-              }
+              collect(op.tree, initBoard, initBench, 'me', null, []);
+            } catch (err) {
+              console.warn('更快殺法掃描略過異常開局:', op.title, err);
             }
-
-            collect(op.tree, initBoard, initBench, 'me', null, []);
-          } catch (err) {
-            console.warn('更快殺法掃描略過異常開局:', op.title, err);
           }
+
+          // 優先掃手數最長、最有縮短空間的淺層節點
+          candidates.sort((a, b) => {
+            const aInf = a.recordedPlies === Infinity ? 1 : 0;
+            const bInf = b.recordedPlies === Infinity ? 1 : 0;
+            if (aInf !== bInf) return aInf - bInf;
+            return (b.recordedPlies - a.recordedPlies) || (a.path.length - b.path.length);
+          });
         }
 
-        // 優先掃手數最長、最有縮短空間的淺層節點
-        candidates.sort((a, b) => {
-          const aInf = a.recordedPlies === Infinity ? 1 : 0;
-          const bInf = b.recordedPlies === Infinity ? 1 : 0;
-          if (aInf !== bInf) return aInf - bInf;
-          return (b.recordedPlies - a.recordedPlies) || (a.path.length - b.path.length);
-        });
-
-        const items = [];
-        const solverCache = new Map();
+        const items = Array.isArray(initialItems) ? [...initialItems] : [];
+        let memoHits = Number(initialMemoHits) || 0;
         const total = candidates.length;
+        const beginIdx = Math.max(0, Math.min(total, Number(startIdx) || 0));
 
         function pvHasNoRepetition(board, bench, cols, rows, pv, priorHashes) {
           if (!priorHashes || priorHashes.size === 0) return true;
@@ -9865,10 +10193,10 @@
         }
 
         const sig = { aborted: false };
-        for (let idx = 0; idx < total; idx++) {
+        for (let idx = beginIdx; idx < total; idx++) {
           if (isCancelled()) {
             sig.aborted = true;
-            return { items, totalScanned: idx, total, cancelled: true };
+            return { items, candidates, nextIdx: idx, totalScanned: idx, total, memoHits, cancelled: true };
           }
 
           const c = candidates[idx];
@@ -9877,31 +10205,54 @@
               scanned: idx,
               total,
               found: items.length,
+              memoHits,
+              items,
+              candidates,
               currentLabel: `${c.opTitle}（原 ${c.recordedPlies < Infinity ? `${Math.ceil(c.recordedPlies / 2)}手勝` : '未收尾'}）`
             });
           }
 
           const hash = Rules.hashBoardState(c.board, c.bench, 'me', c.cols, c.rows);
-          const op = Store.openings[c.opIdx];
+          const op = (c.opId ? Store.openings.find((o) => o && o.id === c.opId) : null) || Store.openings[c.opIdx];
+          if (!op) continue;
           const priorHashes = FastAI.computeHistoryHashes(op, c.path);
           let foundPv = null;
           let foundPlies = Infinity;
           let foundWinType = 'capture';
           let engineTag = 'fairy_sf';
 
-          const cacheKey = `${hash}|${maxTargetMoves}`;
+          const effMaxPlies = targetMaxPlies > 0
+            ? Math.min(targetMaxPlies, c.recordedPlies < Infinity ? c.recordedPlies - 2 : targetMaxPlies)
+            : (c.recordedPlies < Infinity ? c.recordedPlies - 2 : 0);
+
           let solved = null;
-          if (solverCache.has(cacheKey)) {
-            solved = solverCache.get(cacheKey);
-          } else {
+          let usedMemo = false;
+          if (!ignoreMemo && Audit._fasterMateMemo.has(hash)) {
+            const m = Audit._fasterMateMemo.get(hash);
+            if (m) {
+              const mWin = m.solved && m.solved.isForcedWin && Array.isArray(m.solved.pv) && m.solved.pv.length > 0;
+              const mPlies = mWin ? Math.max(1, Number(m.solved.matePlies) || m.solved.pv.length) : Infinity;
+              // 命中條件 A：快取已有必勝且足夠短（<= effMaxPlies 或沒有限制）
+              const fastEnough = mWin && (effMaxPlies <= 0 || mPlies <= effMaxPlies);
+              // 命中條件 B：先前已用 >= 本次深度與 >= 本次時間預算驗證過此盤面（且當時非提前截斷在更鬆的目標）
+              const exhaustedEnough = m.maxDepth >= perNodeMaxDepth
+                && m.timeLimitSec >= perNodeTimeSec
+                && (!m.stoppedEarly || (effMaxPlies > 0 && mPlies <= effMaxPlies));
+              if (fastEnough || exhaustedEnough) {
+                solved = m.solved;
+                usedMemo = true;
+                memoHits++;
+              }
+            }
+          }
+
+          if (!usedMemo) {
             // 先檢查一步殺（0ms）
             const imm = Rules.findImmediateWinMove(c.board, 'me', c.cols, c.rows);
             if (imm) {
               solved = { isForcedWin: true, pv: [imm], matePlies: 1, winType: imm.winType || 'capture', engineMode: 'imm' };
+              Audit._fasterMateMemo.set(hash, { maxDepth: 99, timeLimitSec: 999, solved, stoppedEarly: false });
             } else {
-              const effMaxPlies = targetMaxPlies > 0
-                ? Math.min(targetMaxPlies, c.recordedPlies < Infinity ? c.recordedPlies - 2 : targetMaxPlies)
-                : (c.recordedPlies < Infinity ? c.recordedPlies - 2 : 0);
               const pollTimer = setInterval(() => { if (isCancelled()) sig.aborted = true; }, 120);
               try {
                 solved = await FairyEngine.solvePosition(
@@ -9918,10 +10269,20 @@
                 clearInterval(pollTimer);
               }
               if (sig.aborted || solved?.aborted) {
-                return { items, totalScanned: idx, total, cancelled: true };
+                return { items, candidates, nextIdx: idx, totalScanned: idx, total, memoHits, cancelled: true };
               }
+              const sWin = !!(solved && solved.isForcedWin && Array.isArray(solved.pv) && solved.pv.length > 0);
+              const sPlies = sWin ? Math.max(1, Number(solved.matePlies) || solved.pv.length) : Infinity;
+              const prevMemo = Audit._fasterMateMemo.get(hash);
+              const prevPlies = prevMemo?.solved?.isForcedWin ? (Number(prevMemo.solved.matePlies) || Infinity) : Infinity;
+              const bestSolved = (sWin && sPlies <= prevPlies) ? solved : (prevMemo?.solved || solved || null);
+              Audit._fasterMateMemo.set(hash, {
+                maxDepth: Math.max(perNodeMaxDepth, prevMemo?.maxDepth || 0),
+                timeLimitSec: Math.max(perNodeTimeSec, prevMemo?.timeLimitSec || 0),
+                solved: bestSolved,
+                stoppedEarly: sWin && effMaxPlies > 0 && sPlies <= effMaxPlies
+              });
             }
-            solverCache.set(cacheKey, solved || null);
           }
 
           if (solved && solved.isForcedWin && Array.isArray(solved.pv) && solved.pv.length > 0) {
@@ -9953,12 +10314,14 @@
             });
           }
 
-          if (onProgress) onProgress({ scanned: idx + 1, total, found: items.length });
+          if (onProgress) {
+            onProgress({ scanned: idx + 1, total, found: items.length, memoHits, items, candidates });
+          }
           await new Promise((r) => setTimeout(r, 0));
         }
 
-        if (onProgress) onProgress({ scanned: total, total, found: items.length });
-        return { items, totalScanned: total, total, cancelled: false };
+        if (onProgress) onProgress({ scanned: total, total, found: items.length, memoHits, items, candidates });
+        return { items, candidates, nextIdx: total, totalScanned: total, total, memoHits, cancelled: false };
       },
 
       // 安全批次替換更快殺法（由淺層往深層套用，自動略過已被上層取代的舊子孫節點，並保留目前有效瀏覽路徑）
@@ -10089,6 +10452,8 @@
         st.recordMode = false;
         st.replaceMode = false;
         st.multiTargetPicker = null;
+        st.navSelectedFrom = null;
+        st.navSelectedDrop = null;
         st.revealColdForNode = null;
         st.aiResult = null;
         st.aiDismissedHash = null;
@@ -10104,38 +10469,165 @@
         }
       },
 
-      adoptCurrentAiResult(overrideCandidate = null) {
+      _aiPointerActive: false,
+      _aiPointerTimer: null,
+      _aiPointerGuardBound: false,
+
+      initAiPointerGuard() {
+        if (UI._aiPointerGuardBound) return;
+        UI._aiPointerGuardBound = true;
+        const clear = () => {
+          UI._aiPointerActive = false;
+          if (UI._aiPointerTimer) {
+            clearTimeout(UI._aiPointerTimer);
+            UI._aiPointerTimer = null;
+          }
+        };
+        document.addEventListener('pointerdown', (e) => {
+          if (e.target && e.target.closest && e.target.closest('#aiResultPanel, #boardQuickActionBar')) {
+            UI._aiPointerActive = true;
+            if (UI._aiPointerTimer) clearTimeout(UI._aiPointerTimer);
+            UI._aiPointerTimer = setTimeout(clear, 1500);
+          }
+        }, true);
+        window.addEventListener('pointerup', clear, true);
+        window.addEventListener('pointercancel', clear, true);
+      },
+
+      isAiPanelPointerActive() {
+        return !!UI._aiPointerActive;
+      },
+
+      adoptCurrentAiResult(overrideCandidate = null, options = {}) {
+        const { skipDiff = false } = options || {};
         const res = overrideCandidate || Store.state.aiResult;
-        if (Config.READ_ONLY_MODE || !res || !res.pv || res.pv.length === 0 || res.side !== 'me') return;
+        if (Config.READ_ONLY_MODE) return;
+        if (!res || !res.pv || res.pv.length === 0 || res.side !== 'me') {
+          Utils.showToast('ℹ️ 目前沒有可寫入的我方 AI 路線', 'warn');
+          return;
+        }
         const wasRunning = !!Store.state.aiRunning;
         Store.stopDeepAi();
         Store.state.pvPreviewIndex = null;
         const curPos = Store.computePosition(false);
-        Store.pushUndoSnapshot(overrideCandidate ? `採用 AI 候選走法 #${overrideCandidate.rank || ''}` : '採用深度 AI 路線');
         const winTerm = res.isForcedWin ? (res.winType || 'capture') : 'ongoing';
         const isShortForcedWin = !!(res.isForcedWin && res.matePlies && res.matePlies <= 5 && res.pv.length <= 5 && curPos);
+
         let chain;
         let expandedInfo = '';
-        if (isShortForcedWin) {
-          const built = Rules.buildFasterMateSubtree(curPos.board, curPos.bench, curPos.cols, curPos.rows, res.pv, winTerm);
-          chain = built.node;
-          if (built.isComplete && built.branchCount > 1) {
-            expandedInfo = `（已自動展開全部 ${built.branchCount} 條敵方必勝收尾分支！）`;
+        try {
+          if (isShortForcedWin) {
+            const built = Rules.buildFasterMateSubtree(curPos.board, curPos.bench, curPos.cols, curPos.rows, res.pv, winTerm);
+            chain = built.node;
+            if (built.isComplete && built.branchCount > 1) {
+              expandedInfo = `（已自動展開全部 ${built.branchCount} 條敵方必勝收尾分支！）`;
+            }
           }
+          if (!chain) {
+            chain = curPos
+              ? Rules.buildAutoTaggedChain(curPos.board, curPos.bench, curPos.cols, curPos.rows, res.pv, winTerm)
+              : TreeUtils.buildChainFromSteps(res.pv.map((m) => Rules.formatMoveToStep(m.side, m)), winTerm);
+          }
+        } catch (err) {
+          console.error('建立 AI 路線子樹失敗:', err);
+          Utils.showToast(`⚠️ 建立 AI 路線失敗：${err.message}`, 'error');
+          return;
         }
-        if (!chain) {
-          chain = curPos
-            ? Rules.buildAutoTaggedChain(curPos.board, curPos.bench, curPos.cols, curPos.rows, res.pv, winTerm)
-            : TreeUtils.buildChainFromSteps(res.pv.map((m) => Rules.formatMoveToStep(m.side, m)), winTerm);
+
+        const commitWrite = () => {
+          Store.pushUndoSnapshot(overrideCandidate ? `採用 AI 候選走法 #${overrideCandidate.rank || ''}` : '採用深度 AI 路線');
+          Store.attachSubtreeAtCurrentPath(chain, true);
+          Store.saveOpenings(true);
+          Store.state.aiResult = null;
+          const noteTxt = expandedInfo || (overrideCandidate
+            ? `（候選 #${overrideCandidate.rank || ''}・已自動套用敵方標籤）`
+            : (wasRunning && res.depth ? `（已停止深算並寫入第 ${res.depth} 層）` : '（並自動套用敵方標籤）'));
+          Utils.showToast(`✨ 已將 AI 路線寫入決策樹${noteTxt}`);
+          UI.renderAll();
+        };
+
+        // #14 改招前新舊路線對比預覽（Diff）：僅在覆蓋既有非空子樹時顯示，補未收尾維持一鍵直寫
+        const oldNode = curPos?.node;
+        const hasExistingSubtree = !!oldNode
+          && !(TreeUtils.isTerminalNode(oldNode) && oldNode.win === 'ongoing')
+          && !(Array.isArray(oldNode) && oldNode.length === 0);
+
+        if (hasExistingSubtree && !skipDiff && !Store.state.skipAdoptDiffSession) {
+          const oldRoutes = TreeUtils.countTreeRoutes(oldNode);
+          const oldOngoing = TreeUtils.countOngoingNodes(oldNode);
+          const oldWorst = TreeUtils.getWorstWinPlies(oldNode);
+          const oldFirst = !Array.isArray(oldNode) && !TreeUtils.isTerminalNode(oldNode)
+            ? (oldNode.label || oldNode.move?.text || '既有走法')
+            : (TreeUtils.isTerminalNode(oldNode) ? (oldNode.msg || '已標記終局') : `${oldNode.length} 條分支`);
+
+          const newRoutes = TreeUtils.countTreeRoutes(chain);
+          const newOngoing = TreeUtils.countOngoingNodes(chain);
+          const newWorst = TreeUtils.getWorstWinPlies(chain);
+          const newFirst = !Array.isArray(chain) && !TreeUtils.isTerminalNode(chain)
+            ? (chain.label || chain.move?.text || 'AI 建議走法')
+            : '終局節點';
+
+          const fmtHands = (plies, ongoing) => {
+            if (plies < Infinity) return `${Math.max(1, Math.ceil(plies / 2))} 手必勝${ongoing > 0 ? `（另含 ${ongoing} 未收尾）` : '（全收尾）'}`;
+            return ongoing > 0 ? `未收尾（${ongoing} 處）` : '未證必勝';
+          };
+
+          const pvPreviewStr = res.pv.slice(0, 8).map((m, i) => `${i + 1}.${Rules.formatMoveToStep(m.side, m).label}`).join(' → ');
+          let verdictHtml = `<div class="p-2.5 rounded-xl bg-sky-950/45 border border-sky-400/45 text-[11px] text-sky-100">ℹ️ 覆蓋後原路線會保存在 <strong>Ctrl+Z 復原</strong> 中，隨時可還原。</div>`;
+          if (newWorst < oldWorst && newWorst < Infinity) {
+            const diffHands = oldWorst < Infinity ? Math.max(1, Math.ceil((oldWorst - newWorst) / 2)) : 0;
+            verdictHtml = `<div class="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-400/55 text-[11px] font-bold text-emerald-200">✨ 建議替換：新路線${diffHands > 0 ? `縮短約 ${diffHands} 手勝` : '已達成強制必勝'}${newOngoing === 0 && oldOngoing > 0 ? `，並一次消除原本的 ${oldOngoing} 處未收尾` : ''}！</div>`;
+          } else if (oldOngoing === 0 && oldWorst < Infinity && (newOngoing > 0 || newWorst > oldWorst)) {
+            verdictHtml = `<div class="p-2.5 rounded-xl bg-amber-950/55 border border-amber-400/60 text-[11px] font-bold text-amber-200">⚠️ 注意：原本路線已經全收尾且更短（共 ${oldRoutes} 條分支），覆蓋後將會取代原有收尾子樹！</div>`;
+          } else if (oldRoutes > newRoutes && oldRoutes >= 3) {
+            verdictHtml = `<div class="p-2.5 rounded-xl bg-amber-950/45 border border-amber-400/50 text-[11px] font-bold text-amber-100">⚠️ 提醒：原節點底下有 ${oldRoutes} 條已錄路線，新 AI 路線將寫入 ${newRoutes} 條（長殺僅寫入主變線，其餘敵手需再補錄）。</div>`;
+          }
+
+          Modals.openModal(
+            '🧪 改招前新舊路線對比預覽（Diff）',
+            `
+              <div class="space-y-3 text-xs">
+                ${verdictHtml}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="p-3 rounded-xl bg-slate-950/85 border border-slate-700 space-y-1.5">
+                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">📌 原本已錄路線</div>
+                    <div class="text-xs font-extrabold text-white">${Utils.escapeHtml(oldFirst)}</div>
+                    <div class="text-[11px] text-slate-300">收尾：<strong>${fmtHands(oldWorst, oldOngoing)}</strong></div>
+                    <div class="text-[11px] text-slate-400">總分支數：${oldRoutes} 條・未收尾：${oldOngoing} 處</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-violet-950/45 border border-violet-400/55 space-y-1.5">
+                    <div class="text-[10px] font-black text-violet-300 uppercase tracking-wider">✨ 新 AI 建議路線</div>
+                    <div class="text-xs font-extrabold text-white">${Utils.escapeHtml(newFirst)}</div>
+                    <div class="text-[11px] text-emerald-200">收尾：<strong>${fmtHands(newWorst, newOngoing)}</strong></div>
+                    <div class="text-[11px] text-violet-200/85">將寫入：${newRoutes} 條${expandedInfo ? '（全應手展開）' : ''}・未收尾：${newOngoing} 處</div>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 space-y-1">
+                  <div class="text-[10px] font-bold text-slate-400">新主變線預覽：</div>
+                  <div class="text-[11px] text-cyan-200 leading-relaxed break-words">${Utils.escapeHtml(pvPreviewStr)}</div>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer select-none text-[11px] text-slate-300">
+                  <input id="diffSkipSessionChk" type="checkbox" class="w-3.5 h-3.5 rounded accent-violet-400 cursor-pointer" />
+                  <span>本次開啟網頁期間，之後改招直接覆蓋不再顯示對比視窗</span>
+                </label>
+              </div>
+            `,
+            `
+              <button type="button" id="diffCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">取消（保留原路線）</button>
+              <button type="button" id="diffConfirmBtn" class="px-4 py-2 rounded-xl bg-violet-400 hover:bg-violet-300 text-slate-950 text-xs font-black transition">✨ 確認覆蓋寫入</button>
+            `
+          );
+          document.getElementById('diffCancelBtn').onclick = Modals.closeModal;
+          document.getElementById('diffConfirmBtn').onclick = () => {
+            const skipChk = document.getElementById('diffSkipSessionChk');
+            if (skipChk && skipChk.checked) Store.state.skipAdoptDiffSession = true;
+            Modals.closeModal();
+            commitWrite();
+          };
+          return;
         }
-        Store.attachSubtreeAtCurrentPath(chain, true);
-        Store.saveOpenings(true);
-        Store.state.aiResult = null;
-        const noteTxt = expandedInfo || (overrideCandidate
-          ? `（候選 #${overrideCandidate.rank || ''}・已自動套用敵方標籤）`
-          : (wasRunning && res.depth ? `（已停止深算並寫入第 ${res.depth} 層）` : '（並自動套用敵方標籤）'));
-        Utils.showToast(`✨ 已將 AI 路線寫入決策樹${noteTxt}`);
-        UI.renderAll();
+
+        commitWrite();
       },
 
       buildBattleReportText() {
@@ -10884,6 +11376,13 @@
           turnBadge.className = 'px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-400/40 text-orange-200 text-[11px] font-extrabold';
         }
 
+        const isAlreadyWon = !pvPreviewActive && TreeUtils.isTerminalNode(node) && (node.win === 'capture' || node.win === 'goal');
+        const canDirectEnemyNav = !pvPreviewActive && !interactiveBoard && !isAlreadyWon && turnSide === 'enemy';
+        if (!canDirectEnemyNav && (st.navSelectedFrom || st.navSelectedDrop)) {
+          st.navSelectedFrom = null;
+          st.navSelectedDrop = null;
+        }
+
         function renderBench(el, side) {
           const list = bench[side] || [];
           el.innerHTML = '';
@@ -10891,9 +11390,11 @@
             el.innerHTML = `<span class="text-[11px] text-slate-500 italic"><span class="sm:hidden">無</span><span class="hidden sm:inline">無備戰棋子</span></span>`;
             return;
           }
-          const canDrop = interactiveBoard && turnSide === side;
+          const canRecordDrop = interactiveBoard && turnSide === side;
+          const canDirectDrop = canDirectEnemyNav && side === 'enemy';
+          const canDrop = canRecordDrop || canDirectDrop;
           list.forEach((type) => {
-            const isSelected = canDrop && st.recordSelectedDrop === type;
+            const isSelected = (canRecordDrop && st.recordSelectedDrop === type) || (canDirectDrop && st.navSelectedDrop === type);
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.dataset.benchSide = side;
@@ -10906,11 +11407,18 @@
                   : 'bg-orange-950/80 border-orange-500/40 text-orange-100 hover:border-orange-300'
             } ${canDrop ? 'cursor-pointer' : 'cursor-default'}`;
             btn.innerHTML = `<span>${Utils.getPieceIconHtml(type)}</span><span>${Config.PIECE_INFO[type]?.name || type}</span>`;
-            if (canDrop) {
+            if (canRecordDrop) {
               btn.onclick = () => {
                 st.recordSelectedFrom = null;
                 st.recordSelectedDrop = st.recordSelectedDrop === type ? null : type;
                 UI.updateRecordSelectionUI(pos);
+              };
+            } else if (canDirectDrop) {
+              btn.title = '點選敵方備戰子再點空格，可直接跟走空降（命中已錄分支，或免切錄製直接補錄／試走）';
+              btn.onclick = () => {
+                st.navSelectedFrom = null;
+                st.navSelectedDrop = st.navSelectedDrop === type ? null : type;
+                UI.renderCenterPanel();
               };
             }
             el.appendChild(btn);
@@ -10938,12 +11446,43 @@
           singleEnemyOriginKey = `${enemyBranchList[0].move.from[0]},${enemyBranchList[0].move.from[1]}`;
         }
 
+        // #8 實戰免切錄製：若於敵方回合點選敵棋或敵備戰子，計算合法落點並區分「已收錄分支」與「未收錄新走法」
+        const navEnemyTargets = new Map();
+        const hasDirectNavSelection = canDirectEnemyNav && (!!st.navSelectedFrom || !!st.navSelectedDrop);
+        if (hasDirectNavSelection) {
+          if (st.navSelectedDrop) {
+            for (let ty = 0; ty < rows; ty++) {
+              for (let tx = 0; tx < cols; tx++) {
+                if (Rules.getPieceAt(board, tx, ty)) continue;
+                const match = rawEnemyBranchList.find((b) =>
+                  b?.move?.action === 'drop' && b.move.piece === st.navSelectedDrop &&
+                  Array.isArray(b.move.to) && b.move.to[0] === tx && b.move.to[1] === ty
+                );
+                navEnemyTargets.set(`${tx},${ty}`, { recorded: !!match, branch: match || null });
+              }
+            }
+          } else if (st.navSelectedFrom) {
+            const [fx, fy] = st.navSelectedFrom;
+            const legalMoves = Rules.getLegalBoardMoves(board, 'enemy', cols, rows).filter(
+              (m) => m.from[0] === fx && m.from[1] === fy
+            );
+            for (const lm of legalMoves) {
+              const [tx, ty] = lm.to;
+              const match = rawEnemyBranchList.find((b) =>
+                b?.move?.action === 'move' &&
+                Array.isArray(b.move.from) && b.move.from[0] === fx && b.move.from[1] === fy &&
+                Array.isArray(b.move.to) && b.move.to[0] === tx && b.move.to[1] === ty
+              );
+              navEnemyTargets.set(`${tx},${ty}`, { recorded: !!match, branch: match || null, legal: lm });
+            }
+          }
+        }
+
         const recordTargetMap = interactiveBoard
           ? Rules.evaluateRecordTargets(board, bench, turnSide, cols, rows, st.recordSelectedFrom, st.recordSelectedDrop)
           : new Map();
 
         // #7 敵方一步吃王／衝線紅框預警（可由工具列開關控制）
-        const isAlreadyWon = !pvPreviewActive && TreeUtils.isTerminalNode(node) && (node.win === 'capture' || node.win === 'goal');
         const showThreatNow = st.showThreatWarn !== false;
         const kingThreat = (showThreatNow && turnSide === 'me' && !isAlreadyWon)
           ? Rules.analyzeMyKingThreats(board, cols, rows)
@@ -11016,7 +11555,29 @@
                   badgeHtml = `<span class="record-hint-badge ${recInfo.status === 'blunder' ? 'record-hint-blunder' : 'record-hint-win'}">${recInfo.hint}</span>`;
                 }
               }
+            } else if (hasDirectNavSelection) {
+              if (st.navSelectedFrom && st.navSelectedFrom[0] === x && st.navSelectedFrom[1] === y) {
+                extraClass += ' cell-selected cursor-pointer';
+              } else if (piece && piece.side === 'enemy') {
+                extraClass += ' cursor-pointer';
+              }
+              const navInfo = navEnemyTargets.get(key);
+              if (navInfo) {
+                if (navInfo.recorded) {
+                  extraClass += ' cell-target-enemy cursor-pointer';
+                  cell.title = '已收錄敵方分支：點擊直接推進';
+                  badgeHtml = `<span class="absolute bottom-1.5 right-1.5 z-20 px-1.5 h-[18px] rounded-md bg-orange-500 text-white text-[10px] font-black flex items-center justify-center shadow">✓已錄</span>`;
+                } else {
+                  extraClass += ' cell-legal-unrecorded cursor-pointer';
+                  cell.title = Config.READ_ONLY_MODE ? '未收錄敵手：點擊立即試走並呼叫 AI' : '未收錄敵手：點擊直接補錄並推進（免切換錄製模式）';
+                  badgeHtml = `<span class="absolute bottom-1.5 right-1.5 z-20 px-1.5 h-[18px] rounded-md bg-cyan-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">${Config.READ_ONLY_MODE ? '🧪試走' : '+新錄'}</span>`;
+                }
+              }
             } else {
+              if (canDirectEnemyNav && piece && piece.side === 'enemy') {
+                extraClass += ' cursor-pointer';
+                cell.title = '點選此敵棋可直接跟走（命中已錄分支，或免切錄製直接補錄／試走未收錄步法）';
+              }
               if (meStep && meStep.move) {
                 if (meStep.move.from && meStep.move.from[0] === x && meStep.move.from[1] === y) extraClass += ' cell-origin-me';
                 if (meStep.move.to && meStep.move.to[0] === x && meStep.move.to[1] === y) {
@@ -11369,6 +11930,90 @@
             UI.updateRecordSelectionUI(pos);
           }
           return;
+        }
+
+        // #8 實戰免切錄製：輪到敵方時直接點敵棋起點→終點（或備戰子→空格），命中既有分支即推進，未收錄則無縫補錄／試走 AI 續算
+        const isTerminalWin = TreeUtils.isTerminalNode(node) && (node.win === 'capture' || node.win === 'goal');
+        if (turnSide === 'enemy' && !isTerminalWin) {
+          const allEnemyBranches = Array.isArray(node)
+            ? node
+            : (node && !TreeUtils.isTerminalNode(node) && node.side === 'enemy' ? [node] : []);
+          const clickedPiece = Rules.getPieceAt(board, x, y);
+
+          if (st.navSelectedDrop) {
+            if (!clickedPiece) {
+              const dropType = st.navSelectedDrop;
+              const hit = allEnemyBranches.find((b) =>
+                b?.move?.action === 'drop' && b.move.piece === dropType &&
+                Array.isArray(b.move.to) && b.move.to[0] === x && b.move.to[1] === y
+              );
+              st.navSelectedDrop = null;
+              if (hit) {
+                Store.executeStep(hit);
+              } else {
+                Store.commitRecordedMove({
+                  side: 'enemy',
+                  action: 'drop',
+                  piece: dropType,
+                  to: [x, y],
+                  capture: null,
+                  promote: false
+                });
+              }
+              return;
+            }
+            if (clickedPiece.side === 'enemy') {
+              st.navSelectedDrop = null;
+              st.navSelectedFrom = [x, y];
+              UI.renderCenterPanel();
+              return;
+            }
+            st.navSelectedDrop = null;
+            UI.renderCenterPanel();
+            return;
+          }
+
+          if (st.navSelectedFrom) {
+            const [fx, fy] = st.navSelectedFrom;
+            if (fx === x && fy === y) {
+              st.navSelectedFrom = null;
+              UI.renderCenterPanel();
+              return;
+            }
+            const legal = Rules.getLegalBoardMoves(board, 'enemy', cols, rows).find(
+              (m) => m.from[0] === fx && m.from[1] === fy && m.to[0] === x && m.to[1] === y
+            );
+            if (legal) {
+              const hit = allEnemyBranches.find((b) =>
+                b?.move?.action === 'move' &&
+                Array.isArray(b.move.from) && b.move.from[0] === fx && b.move.from[1] === fy &&
+                Array.isArray(b.move.to) && b.move.to[0] === x && b.move.to[1] === y
+              );
+              st.navSelectedFrom = null;
+              if (hit) {
+                Store.executeStep(hit);
+              } else {
+                Store.commitRecordedMove(legal);
+              }
+              return;
+            }
+            if (clickedPiece && clickedPiece.side === 'enemy') {
+              st.navSelectedFrom = [x, y];
+              UI.renderCenterPanel();
+              return;
+            }
+            st.navSelectedFrom = null;
+            UI.renderCenterPanel();
+            return;
+          }
+
+          if (clickedPiece && clickedPiece.side === 'enemy') {
+            st.navSelectedFrom = [x, y];
+            st.navSelectedDrop = null;
+            st.multiTargetPicker = null;
+            UI.renderCenterPanel();
+            return;
+          }
         }
 
         if (!node || TreeUtils.isTerminalNode(node)) return;
@@ -12550,8 +13195,9 @@
 
       closeModal() {
         Modals.runActiveCleanup();
-        Store.state.fasterAuditScanId++;
-        Store.state.fasterAuditRunning = false;
+        if (typeof FasterScanManager !== 'undefined' && typeof FasterScanManager.detachModalUI === 'function') {
+          FasterScanManager.detachModalUI();
+        }
         document.getElementById('modalBackdrop').classList.add('hidden');
       },
 
@@ -13182,6 +13828,7 @@
             ? Number(Store.state.fasterAuditMaxMoves)
             : 8;
           const incOngoing = !!Store.state.fasterAuditIncludeOngoing;
+          const memoCnt = Audit.getFasterMateMemoSize();
           bodyHtml += `
             <div class="p-3 rounded-xl bg-slate-950/80 border border-amber-500/35 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -13208,27 +13855,33 @@
                   `).join('')}
                 </div>
               </div>
-              <div class="text-[11px] text-cyan-200/90 bg-cyan-950/35 border border-cyan-500/30 rounded-lg px-2.5 py-1.5">
-                🐟 由 <strong>Fairy-Stockfish WASM</strong> 深掃：自動跳過 1～4 手短勝，<strong>僅掃大於 4 手勝（≥5手）</strong>的既有路線，找到更短必勝即列出（≤3手短殺自動展開敵方全應手）。
+              <div class="text-[11px] text-cyan-200/90 bg-cyan-950/35 border border-cyan-500/30 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                🐟 <strong>背景深掃＋斷點續掃＋跨次快取</strong>：僅掃大於 4 手勝的路線（≤3手短殺自動展開全應手）。<strong>關閉此視窗會自動縮至背景續跑</strong>，切換目標手數也會自動跳過已驗證無更短殺法的局面！
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <label class="flex items-center gap-2 cursor-pointer select-none text-[11px] font-bold text-slate-300">
                   <input id="fasterIncludeOngoingChk" type="checkbox" ${incOngoing ? 'checked' : ''} class="w-3.5 h-3.5 rounded accent-amber-400 cursor-pointer" />
                   <span>✨ 同時納入「我方回合待收尾」節點</span>
                 </label>
-                <div class="flex items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="clearFasterMemoBtn" class="${memoCnt > 0 ? '' : 'hidden '}px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition" title="清空跨次已驗證快取，讓所有節點強制重算">
+                    🧹 清快取 (<span id="fasterMemoCountTxt">${memoCnt}</span>)
+                  </button>
+                  <button type="button" id="resumeFasterScanBtn" class="hidden px-3 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-black transition">
+                    ▶ 繼續續掃
+                  </button>
                   <button type="button" id="startFasterScanBtn" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">
                     🔍 開始深掃
                   </button>
                   <button type="button" id="stopFasterScanBtn" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black transition">
-                    ⏹ 停止掃描
+                    ⏸ 暫停（保留斷點）
                   </button>
                 </div>
               </div>
               <div id="fasterScanProgressBox" class="hidden pt-1 space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-bold text-amber-200">
-                  <span id="fasterScanProgressText">正在收集並掃描大於 4 手勝的分支...</span>
-                  <span id="fasterScanProgressPct">0%</span>
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-200">
+                  <span id="fasterScanProgressText" class="truncate">正在收集並掃描大於 4 手勝的分支...</span>
+                  <span id="fasterScanProgressPct" class="shrink-0">0%</span>
                 </div>
                 <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
                   <div id="fasterScanProgressBar" class="h-full bg-amber-400 transition-all duration-100" style="width: 0%"></div>
@@ -13583,8 +14236,10 @@
             `;
 
             const doBatchReplace = (filterFn, label) => {
+              const appliedTargets = items.filter((it) => !filterFn || filterFn(it));
               const out = Audit.applyBatchFasterMates(items, filterFn, label);
               if (out.replaced > 0) {
+                FasterScanManager.removeAppliedItems(appliedTargets);
                 const skipNote = out.skippedNested > 0 ? `（已自動略過 ${out.skippedNested} 處上層涵蓋子節點）` : '';
                 Utils.showToast(`⚡ 已一鍵替換 ${out.replaced} 處更快殺法！${skipNote}（可按 Ctrl+Z 復原）`);
               } else {
@@ -13644,7 +14299,10 @@
               `;
               card.querySelector('.apply-f-btn').onclick = () => {
                 const out = Audit.applyBatchFasterMates([item], null, `替換更快殺法：${item.suggestedLabel}`);
-                if (out.replaced > 0) Utils.showToast(`⚡ 已替換為「${item.suggestedLabel}」（可按 Ctrl+Z 復原）`);
+                if (out.replaced > 0) {
+                  FasterScanManager.removeAppliedItems([item]);
+                  Utils.showToast(`⚡ 已替換為「${item.suggestedLabel}」（可按 Ctrl+Z 復原）`);
+                }
                 UI.renderAll();
                 Modals.openAuditModal('faster');
               };
@@ -13660,58 +14318,118 @@
             }
           };
 
-          let stopRequested = false;
+          const resumeBtn = document.getElementById('resumeFasterScanBtn');
+          const clearMemoBtn = document.getElementById('clearFasterMemoBtn');
+          const memoCountTxt = document.getElementById('fasterMemoCountTxt');
+          let lastRenderedFound = -1;
+          let lastRenderedRunning = null;
 
-          const runScan = async () => {
-            stopRequested = false;
-            const myScanId = ++Store.state.fasterAuditScanId;
-            Store.state.fasterAuditRunning = true;
-            if (typeof AutoFinisher !== 'undefined') AutoFinisher.abortCurrent();
-            if (startBtn) startBtn.classList.add('hidden');
-            if (stopBtn) stopBtn.classList.remove('hidden');
-            if (progressBox) progressBox.classList.remove('hidden');
-            if (progressText) progressText.textContent = '正在收集大於 4 手勝的路線並啟動 Fairy-Stockfish WASM...';
-            if (progressPct) progressPct.textContent = '0%';
-            if (progressBar) progressBar.style.width = '0%';
-            if (resultsBox) resultsBox.innerHTML = '';
+          const syncFasterModalState = (fs) => {
+            if (!fs) return;
+            if (!document.getElementById('fasterMateAuditResultsBox')) {
+              FasterScanManager.detachModalUI();
+              return;
+            }
+            const memoSz = fs.memoSize || 0;
+            if (memoCountTxt) memoCountTxt.textContent = String(memoSz);
+            if (clearMemoBtn) clearMemoBtn.classList.toggle('hidden', memoSz <= 0);
 
+            if (fs.running) {
+              if (startBtn) startBtn.classList.add('hidden');
+              if (resumeBtn) resumeBtn.classList.add('hidden');
+              if (stopBtn) stopBtn.classList.remove('hidden');
+              if (progressBox) progressBox.classList.remove('hidden');
+              const pct = fs.total > 0 ? Math.min(100, Math.round((fs.cursorIdx / fs.total) * 100)) : 0;
+              const memoNote = fs.memoHits > 0 ? `・⚡快取秒過 ${fs.memoHits}` : '';
+              if (progressText) {
+                progressText.textContent = `背景深掃中 ${fs.cursorIdx} / ${fs.total} 題（發現 ${fs.items.length} 處${memoNote}）${fs.currentLabel ? `｜${fs.currentLabel}` : ''}`;
+              }
+              if (progressPct) progressPct.textContent = `${pct}%`;
+              if (progressBar) progressBar.style.width = `${pct}%`;
+              if (fs.items.length !== lastRenderedFound || lastRenderedRunning !== true) {
+                lastRenderedFound = fs.items.length;
+                lastRenderedRunning = true;
+                if (fs.items.length > 0) {
+                  renderFasterResults({
+                    scope: fs.scope,
+                    maxTargetMoves: fs.maxTargetMoves,
+                    includeOngoing: fs.includeOngoing,
+                    openingId: fs.openingId,
+                    items: fs.items,
+                    totalScanned: fs.cursorIdx,
+                    total: fs.total,
+                    cancelled: true
+                  });
+                } else if (resultsBox) {
+                  resultsBox.innerHTML = `<div class="rounded-xl bg-slate-950/70 border border-amber-500/30 p-4 text-center text-xs text-amber-200 font-bold">🐟 正在背景掃描中（可隨時關閉視窗看棋譜，掃描不會中斷）...</div>`;
+                }
+              }
+              return;
+            }
+
+            if (stopBtn) stopBtn.classList.add('hidden');
+            if (startBtn) {
+              startBtn.classList.remove('hidden');
+              startBtn.textContent = fs.hasCheckpoint ? '🔄 重新深掃' : '🔍 開始深掃';
+            }
+            if (resumeBtn) {
+              if (fs.hasCheckpoint) {
+                resumeBtn.classList.remove('hidden');
+                resumeBtn.textContent = `▶ 繼續續掃（${fs.cursorIdx}/${fs.total}）`;
+              } else {
+                resumeBtn.classList.add('hidden');
+              }
+            }
+            if (progressBox) {
+              if (fs.hasCheckpoint) {
+                progressBox.classList.remove('hidden');
+                const pct = fs.total > 0 ? Math.min(100, Math.round((fs.cursorIdx / fs.total) * 100)) : 0;
+                const memoNote = fs.memoHits > 0 ? `・⚡快取秒過 ${fs.memoHits}` : '';
+                if (progressText) progressText.textContent = `⏸ 已暫停斷點：${fs.cursorIdx} / ${fs.total} 題（已發現 ${fs.items.length} 處${memoNote}）`;
+                if (progressPct) progressPct.textContent = `${pct}%`;
+                if (progressBar) progressBar.style.width = `${pct}%`;
+              } else {
+                progressBox.classList.add('hidden');
+              }
+            }
+
+            if (lastRenderedRunning !== false || fs.items.length !== lastRenderedFound) {
+              lastRenderedRunning = false;
+              lastRenderedFound = fs.items.length;
+              const liveMatches = (fs.items.length > 0 || fs.hasCheckpoint || (fs.total > 0 && fs.cursorIdx >= fs.total))
+                && fs.scope === (Store.state.fasterAuditScope || 'current')
+                && fs.maxTargetMoves === ([0, 5, 8, 12].includes(Number(Store.state.fasterAuditMaxMoves)) ? Number(Store.state.fasterAuditMaxMoves) : 8)
+                && fs.includeOngoing === !!Store.state.fasterAuditIncludeOngoing
+                && (fs.scope === 'all' || fs.openingId === activeOpId);
+              if (liveMatches) {
+                renderFasterResults({
+                  scope: fs.scope,
+                  maxTargetMoves: fs.maxTargetMoves,
+                  includeOngoing: fs.includeOngoing,
+                  openingId: fs.openingId,
+                  items: fs.items,
+                  totalScanned: fs.cursorIdx,
+                  total: fs.total,
+                  cancelled: fs.hasCheckpoint
+                });
+              } else if (hasValidFasterCache) {
+                renderFasterResults(cachedFaster);
+              } else if (resultsBox) {
+                resultsBox.innerHTML = `<div class="rounded-xl bg-slate-950/70 border border-slate-800 p-5 text-center space-y-1.5">
+                  <div class="text-xs font-extrabold text-slate-200">🎯 選擇目標手數（≤5 / ≤8 / ≤12 / 不限手數）後按「🔍 開始深掃」</div>
+                  <div class="text-[11px] text-slate-400">支援關閉視窗背景續跑、暫停斷點續掃與跨次快取（切換手數不再重複重算已驗證局面）。</div>
+                </div>`;
+              }
+            }
+          };
+
+          const startFreshScan = () => {
             const scope = Store.state.fasterAuditScope || 'current';
             const maxTargetMoves = [0, 5, 8, 12].includes(Number(Store.state.fasterAuditMaxMoves))
               ? Number(Store.state.fasterAuditMaxMoves)
               : 8;
             const includeOngoing = !!Store.state.fasterAuditIncludeOngoing;
-
-            const res = await Audit.scanFasterMatesAsync({
-              scope,
-              maxTargetMoves,
-              minRecordedMoves: 4,
-              includeOngoingMe: includeOngoing,
-              isCancelled: () => stopRequested || Store.state.fasterAuditScanId !== myScanId,
-              onProgress: ({ scanned, total, found, currentLabel }) => {
-                if (Store.state.fasterAuditScanId !== myScanId) return;
-                const pct = total > 0 ? Math.min(100, Math.round((scanned / total) * 100)) : 100;
-                if (progressText) {
-                  progressText.textContent = `已掃 ${scanned} / ${total} 題（發現 ${found} 處更快殺法）${currentLabel ? `｜${currentLabel}` : ''}`;
-                }
-                if (progressPct) progressPct.textContent = `${pct}%`;
-                if (progressBar) progressBar.style.width = `${pct}%`;
-              }
-            });
-
-            if (Store.state.fasterAuditScanId !== myScanId) return;
-            Store.state.fasterAuditRunning = false;
-            if (startBtn) startBtn.classList.remove('hidden');
-            if (stopBtn) stopBtn.classList.add('hidden');
-            if (progressBox) progressBox.classList.add('hidden');
-
-            Store.state.fasterAuditResults = {
-              scope,
-              maxTargetMoves,
-              includeOngoing,
-              openingId: activeOpId,
-              ...res
-            };
-            renderFasterResults(Store.state.fasterAuditResults);
+            FasterScanManager.start({ scope, maxTargetMoves, includeOngoing });
           };
 
           document.getElementById('fasterScopeCurBtn').onclick = () => {
@@ -13735,22 +14453,15 @@
               Modals.openAuditModal('faster');
             };
           }
-          if (startBtn) startBtn.onclick = runScan;
-          if (stopBtn) {
-            stopBtn.onclick = () => {
-              stopRequested = true;
-            };
-          }
+          if (startBtn) startBtn.onclick = startFreshScan;
+          if (resumeBtn) resumeBtn.onclick = () => FasterScanManager.resume();
+          if (stopBtn) stopBtn.onclick = () => FasterScanManager.pause();
+          if (clearMemoBtn) clearMemoBtn.onclick = () => FasterScanManager.clearMemoCache();
 
-          if (options && options.autoScan) {
-            runScan();
-          } else if (hasValidFasterCache) {
-            renderFasterResults(cachedFaster);
-          } else if (resultsBox) {
-            resultsBox.innerHTML = `<div class="rounded-xl bg-slate-950/70 border border-slate-800 p-5 text-center space-y-1.5">
-              <div class="text-xs font-extrabold text-slate-200">🎯 選擇目標手數（≤5 / ≤8 / ≤12 / 不限手數）後按「🔍 開始深掃」</div>
-              <div class="text-[11px] text-slate-400">只針對目前記錄「大於 4 手勝」的路線執行 Fairy-Stockfish WASM 深掃，完全不浪費時間在 1～4 手短勝上。</div>
-            </div>`;
+          FasterScanManager.attachModalUI({ onUpdate: syncFasterModalState });
+
+          if (options && options.autoScan && !FasterScanManager.isRunning()) {
+            startFreshScan();
           }
         } else if (tab === 'batch_ai') {
           // 已合併進統一「🤖 補收尾運算中心」（共用背景佇列與暫存結果，關閉視窗不中斷）
@@ -13992,10 +14703,12 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li>統一「🤖 補收尾運算中心」（整合背景自動巡航＋手動插隊深算，支援 Fairy-SF WASM 單線全速、15s～無上限與兩階段漸進掃描，瀏覽不中斷）</li>
-                  <li>「更快殺法」升級為 Fairy-SF 深掃（≤5／≤8／≤12／不限手數，僅掃大於 4 手勝）與 ≤3 手短殺全應手展開</li>
-                  <li>Fairy-SF 結果自動寫入 0ms 必勝快取、支援核心數／Hash 調整與 AI 主變線點擊逐步推演預覽</li>
-                  <li>客製去背粉紅海豚圖示、威脅紅框開關、棋盤座標尺、開局完整度進度條與「⏭ 下一處未收尾」</li>
+                  <li>修復 Fairy-SF 3 手必勝寫入崩潰（<code>Rules.makePassStep</code>）與運算中按鈕點擊防遺失，並修復「⏭ 未收尾」漏掃敵方回合／空分支與進度條 99% 上限</li>
+                  <li>桌機頂部工具列瘦身（方案 B）：常用按鈕常駐，收合為「🎨 顯示」與「📦 檔案」兩組下拉選單並移除「清空資料」</li>
+                  <li><strong>#4 必勝快取跨裝置同步</strong>：支援壓縮碼匯出／匯入、JSON 打包與隨雲端棋譜自動同步（手機與觀看版 0ms 秒讀）</li>
+                  <li><strong>#8 實戰免切錄製直接點敵手</strong>：輪到敵方可直接點「起點→終點」命中分支或無縫補錄／試走 AI 續算</li>
+                  <li><strong>#14 改招前新舊對比預覽 (Diff)</strong>：覆蓋既有路線前並排比較手數、分支數與收尾狀態，避免誤覆蓋</li>
+                  <li><strong>#19 更快殺法背景化＋斷點續掃＋跨次快取</strong>：關視窗不中斷、可暫停續掃、切換手數不再重複重算已驗證局面</li>
                 </ul>
               </div>
 
@@ -14032,17 +14745,203 @@
         };
       },
 
+      // #4 必勝攻略快取表跨裝置匯出／匯入與雲端同步管理（編輯版與朋友觀看版皆可用）
+      openProvenCacheModal() {
+        const cnt = FastAI.getProvenCacheSize();
+        const estKb = Math.max(0, Math.round((cnt * 11 * 1.34) / 1024));
+        const syncEnabled = !!Store.state.syncProvenToCloud;
+        const cloudSyncHtml = Config.READ_ONLY_MODE
+          ? `<div class="p-2.5 rounded-xl bg-sky-950/40 border border-sky-500/35 text-[11px] text-sky-100 leading-relaxed">☁️ 點擊頂部「🔄 同步最新進度」時，若雲端棋譜附帶必勝快取，將自動匯入合併至本機（完全免費、0ms 秒讀）。</div>`
+          : `
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/40 cursor-pointer select-none">
+              <input id="provenCloudSyncChk" type="checkbox" ${syncEnabled ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-emerald-400 cursor-pointer shrink-0" />
+              <div class="text-[11px] text-emerald-100 leading-relaxed">
+                <strong>☁️ 隨雲端棋譜自動同步必勝快取</strong>（自動挑選最短必勝前 2,500 盤壓縮附帶，約 ≤36KB，手機與觀看版拉取即享 0ms 秒讀，完全相容既有雲端）
+              </div>
+            </label>
+          `;
+
+        Modals.openModal(
+          '⚡ 必勝攻略快取表管理與跨裝置同步',
+          `
+            <div class="space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-emerald-200">目前已鎖定 <span id="provenModalCount" class="text-white text-sm">${cnt.toLocaleString()}</span> 盤已驗證必勝盤面</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">含上下鏡像共用・壓縮體積約 ${estKb.toLocaleString()} KB・所有對手應手 0ms 秒讀免重算</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="provenCopyBtn" ${cnt === 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-sky-100 text-[11px] font-extrabold transition ${cnt === 0 ? 'opacity-40 cursor-not-allowed' : ''}">📋 複製快取碼</button>
+                  <button type="button" id="provenDownloadBtn" ${cnt === 0 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-100 text-[11px] font-extrabold transition ${cnt === 0 ? 'opacity-40 cursor-not-allowed' : ''}">⬇️ 匯出快取檔</button>
+                </div>
+              </div>
+
+              ${cloudSyncHtml}
+
+              <div class="p-3 rounded-xl bg-slate-950/75 border border-indigo-500/35 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-extrabold text-indigo-200">📤 匯入並合併他機必勝快取（只增不減，保留較短殺法）</span>
+                  <div class="flex items-center gap-1.5">
+                    <input id="provenImportFileInput" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+                    <button type="button" id="provenPickFileBtn" class="px-2.5 py-1 rounded-lg bg-indigo-600/35 hover:bg-indigo-600/55 border border-indigo-400/50 text-[11px] font-extrabold text-indigo-100 transition">📂 選擇快取檔</button>
+                  </div>
+                </div>
+                <textarea id="provenImportArea" placeholder="貼上 PPW1:... 快取碼，或貼上含 provenB64 / provenCache 的 JSON..." class="w-full h-24 p-2.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-emerald-200 focus:outline-none focus:border-emerald-400"></textarea>
+                <div class="flex justify-end">
+                  <button type="button" id="provenDoImportBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black transition">✨ 合併匯入本機快取</button>
+                </div>
+              </div>
+            </div>
+          `,
+          `
+            <button type="button" id="provenClearBtn" ${cnt === 0 ? 'disabled' : ''} class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/45 text-rose-200 text-xs font-bold transition ${cnt === 0 ? 'opacity-40 cursor-not-allowed' : ''}">🧹 清空本機快取</button>
+            <button type="button" id="provenCloseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">關閉</button>
+          `
+        );
+
+        document.getElementById('provenCloseBtn').onclick = Modals.closeModal;
+
+        const syncChk = document.getElementById('provenCloudSyncChk');
+        if (syncChk) {
+          syncChk.onchange = () => {
+            Store.state.syncProvenToCloud = !!syncChk.checked;
+            try { localStorage.setItem(Config.PROVEN_CLOUD_SYNC_KEY, Store.state.syncProvenToCloud ? '1' : '0'); } catch (_) {}
+            Utils.showToast(Store.state.syncProvenToCloud ? '☁️ 已啟用必勝快取隨雲端同步' : '☁️ 已關閉必勝快取雲端附帶同步');
+          };
+        }
+
+        const copyBtn = document.getElementById('provenCopyBtn');
+        if (copyBtn && cnt > 0) {
+          copyBtn.onclick = async () => {
+            try {
+              const code = FastAI.encodeProvenBase64(0);
+              if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(code);
+              } else {
+                const ta = document.createElement('textarea');
+                ta.value = code;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+              }
+              Utils.showToast(`📋 已複製 ${cnt.toLocaleString()} 盤必勝快取壓縮碼！`);
+            } catch (err) {
+              Utils.showToast(`複製失敗：${err.message}`, 'error');
+            }
+          };
+        }
+
+        const dlBtn = document.getElementById('provenDownloadBtn');
+        if (dlBtn && cnt > 0) {
+          dlBtn.onclick = () => {
+            try {
+              const bundle = {
+                format: 'pukapuka_proven_cache_v1',
+                version: Config.APP_VERSION,
+                exportedAt: new Date().toISOString(),
+                count: cnt,
+                provenB64: FastAI.encodeProvenBase64(0)
+              };
+              const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `漂漂大亂鬥_必勝快取_${cnt}盤_${Utils.formatDateTag()}.json`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+              Utils.showToast(`⬇️ 已匯出 ${cnt.toLocaleString()} 盤必勝快取檔`);
+            } catch (err) {
+              Utils.showToast(`匯出失敗：${err.message}`, 'warn');
+            }
+          };
+        }
+
+        const fileIn = document.getElementById('provenImportFileInput');
+        const pickBtn = document.getElementById('provenPickFileBtn');
+        const area = document.getElementById('provenImportArea');
+        if (pickBtn && fileIn) {
+          pickBtn.onclick = () => fileIn.click();
+          fileIn.onchange = async () => {
+            const file = fileIn.files && fileIn.files[0];
+            if (!file) return;
+            try {
+              const text = await file.text();
+              if (area) area.value = text.trim();
+              Utils.showToast(`📂 已載入快取檔「${file.name}」，請按「✨ 合併匯入」`);
+            } catch (err) {
+              Utils.showToast(`讀檔失敗：${err.message}`, 'error');
+            }
+          };
+        }
+
+        const doImpBtn = document.getElementById('provenDoImportBtn');
+        if (doImpBtn) {
+          doImpBtn.onclick = () => {
+            try {
+              const raw = (area?.value || '').trim();
+              if (!raw) throw new Error('請先貼上快取碼或選擇快取檔');
+              const res = FastAI.importProvenPayload(raw);
+              if (!res || res.total === 0) throw new Error('找不到有效的必勝快取資料');
+              UI.updateProvenCacheBadge();
+              UI.renderAiResultPanel();
+              Utils.showToast(`⚡ 已匯入 ${res.total.toLocaleString()} 盤快取（新增／更新 ${res.added.toLocaleString()} 盤，現共 ${FastAI.getProvenCacheSize().toLocaleString()} 盤）！`);
+              Modals.openProvenCacheModal();
+            } catch (err) {
+              Utils.showToast(`快取匯入失敗：${err.message}`, 'error');
+            }
+          };
+        }
+
+        const clrBtn = document.getElementById('provenClearBtn');
+        if (clrBtn && cnt > 0) {
+          clrBtn.onclick = () => {
+            Modals.openConfirmModal(
+              '清空本機必勝快取確認',
+              `確定要清空本機的 ${cnt.toLocaleString()} 盤必勝快取嗎？這不會影響你的任何棋譜資料，只會清除 AI 0ms 秒讀記憶。`,
+              async () => {
+                await FastAI.clearProvenCache();
+                FastAI.clearPersistentTT(true);
+                Utils.showToast('🧹 已清空本機必勝快取表');
+                UI.renderAiResultPanel();
+              }
+            );
+          };
+        }
+      },
+
       openExportModal() {
         if (Config.READ_ONLY_MODE) return;
-        const jsonStr = JSON.stringify(Store.openings, null, 2);
+        const provenCnt = FastAI.getProvenCacheSize();
+        const buildJson = (withProven) => {
+          if (withProven && provenCnt > 0) {
+            return JSON.stringify({
+              format: 'pukapuka_bundle_v1',
+              version: Config.APP_VERSION,
+              exportedAt: new Date().toISOString(),
+              openings: Store.openings,
+              provenB64: FastAI.encodeProvenBase64(0)
+            }, null, 2);
+          }
+          return JSON.stringify(Store.openings, null, 2);
+        };
+        let currentJsonStr = buildJson(false);
         Modals.openModal(
           '📥 匯出全部棋譜 JSON',
           `
             <p class="text-xs text-slate-300">可一鍵複製至剪貼簿、下載 JSON 備份檔，或手動全選文字框內容備份。</p>
+            ${provenCnt > 0 ? `
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-emerald-950/35 border border-emerald-500/40 cursor-pointer select-none text-[11px] font-bold text-emerald-100">
+                <input id="exportIncludeProvenChk" type="checkbox" class="w-3.5 h-3.5 rounded accent-emerald-400 cursor-pointer" />
+                <span>⚡ 同時打包必勝攻略快取表（${provenCnt.toLocaleString()} 盤，匯入他機立即 0ms 秒讀）</span>
+              </label>
+            ` : ''}
             <div class="p-2.5 rounded-xl bg-violet-950/35 border border-violet-500/40 text-[11px] text-violet-100 leading-relaxed">
               🚀 <strong>GitHub Pages 更新速查</strong>：點下方「👀 下載 viewer.html」會直接輸出為 <code class="text-cyan-200 font-bold">viewer.html</code>（免改名），上傳覆蓋倉庫根目錄即可同步更新朋友觀看版；平常新增修改棋譜只需點「雲端同步」上傳，不用重傳 HTML！
             </div>
-            <textarea id="exportJsonArea" readonly class="w-full h-64 p-3 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-sky-200 focus:outline-none">${Utils.escapeHtml(jsonStr)}</textarea>
+            <textarea id="exportJsonArea" readonly class="w-full h-60 p-3 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-sky-200 focus:outline-none">${Utils.escapeHtml(currentJsonStr)}</textarea>
           `,
           `
             <button type="button" id="closeExportBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">關閉</button>
@@ -14051,11 +14950,19 @@
             <button type="button" id="copyExportBtn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-black text-slate-950">📋 一鍵複製全部 JSON</button>
           `
         );
+        const incProvenChk = document.getElementById('exportIncludeProvenChk');
+        const exportArea = document.getElementById('exportJsonArea');
+        if (incProvenChk && exportArea) {
+          incProvenChk.onchange = () => {
+            currentJsonStr = buildJson(!!incProvenChk.checked);
+            exportArea.value = currentJsonStr;
+          };
+        }
         document.getElementById('closeExportBtn').onclick = Modals.closeModal;
         document.getElementById('downloadViewerFromExportBtn').onclick = () => ViewerExporter.downloadViewerHtml();
         document.getElementById('downloadExportBtn').onclick = () => {
           try {
-            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+            const blob = new Blob([currentJsonStr], { type: 'application/json;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -14072,7 +14979,7 @@
         document.getElementById('copyExportBtn').onclick = async () => {
           try {
             if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-              await navigator.clipboard.writeText(jsonStr);
+              await navigator.clipboard.writeText(currentJsonStr);
               Utils.showToast('📋 已複製全部 JSON 至剪貼簿！');
               return;
             }
@@ -14094,7 +15001,7 @@
           '📤 匯入棋譜 JSON',
           `
             <div class="space-y-2.5">
-              <p class="text-xs text-slate-300">可直接選擇 <code class="text-indigo-300">.json</code> 備份檔，或貼上 JSON（支援完整陣列 <code>[...]</code>、雲端格式或單組開局物件 <code>{...}</code>）。<strong>「🧩 智慧去重合併」</strong>會依初始盤面自動合併缺漏分支並保留兩邊較高實戰熱度；匯入前皆會自動存入「🕰️ 時光機」快照。</p>
+              <p class="text-xs text-slate-300">可直接選擇 <code class="text-indigo-300">.json</code> 備份檔，或貼上 JSON（支援完整陣列 <code>[...]</code>、含必勝快取打包檔、雲端格式或單組開局物件 <code>{...}</code>）。<strong>「🧩 智慧去重合併」</strong>會依初始盤面自動合併缺漏分支並保留兩邊較高實戰熱度；匯入前皆會自動存入「🕰️ 時光機」快照。</p>
               <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-950/80 border border-indigo-500/35">
                 <input id="importJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
                 <button type="button" id="pickImportFileBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600/35 hover:bg-indigo-600/55 border border-indigo-400/50 text-xs font-extrabold text-indigo-100 transition">
@@ -14112,15 +15019,25 @@
           `
         );
 
-        function parseImportArray(rawText) {
+        function parseImportBundle(rawText) {
           const parsed = JSON.parse(rawText);
-          if (Array.isArray(parsed)) return parsed;
-          if (parsed && typeof parsed === 'object') {
-            if (Array.isArray(parsed.data)) return parsed.data;
-            if (Array.isArray(parsed.openings)) return parsed.openings;
-            if (parsed.initial && Array.isArray(parsed.initial.board)) return [parsed];
+          let arr = null;
+          let provenPayload = null;
+          if (Array.isArray(parsed)) {
+            arr = parsed;
+            if (arr[0] && typeof arr[0]._syncProvenB64 === 'string') {
+              provenPayload = arr[0]._syncProvenB64;
+              delete arr[0]._syncProvenB64;
+            }
+          } else if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.provenB64 === 'string') provenPayload = parsed.provenB64;
+            else if (Array.isArray(parsed.provenCache)) provenPayload = parsed.provenCache;
+            if (Array.isArray(parsed.data)) arr = parsed.data;
+            else if (Array.isArray(parsed.openings)) arr = parsed.openings;
+            else if (parsed.initial && Array.isArray(parsed.initial.board)) arr = [parsed];
           }
-          throw new Error('JSON 必須為開局陣列 [...]、雲端物件，或單組含 initial.board 的開局物件');
+          if (!arr) throw new Error('JSON 必須為開局陣列 [...]、打包檔物件，或單組含 initial.board 的開局物件');
+          return { arr, provenPayload };
         }
 
         const fileInput = document.getElementById('importJsonFileInput');
@@ -14144,12 +15061,13 @@
                 });
               area.value = text;
               try {
-                const arr = parseImportArray(text.trim());
+                const { arr, provenPayload } = parseImportBundle(text.trim());
+                const pTag = provenPayload ? '＋必勝快取' : '';
                 if (fileLabel) {
-                  fileLabel.textContent = `✅ 已載入「${file.name}」（共 ${arr.length} 組開局，請點下方智慧合併或覆蓋）`;
+                  fileLabel.textContent = `✅ 已載入「${file.name}」（共 ${arr.length} 組開局${pTag}，請點下方智慧合併或覆蓋）`;
                   fileLabel.className = 'text-[11px] text-emerald-300 font-bold truncate flex-1';
                 }
-                Utils.showToast(`📂 已讀取「${file.name}」（${arr.length} 組開局）`);
+                Utils.showToast(`📂 已讀取「${file.name}」（${arr.length} 組開局${pTag}）`);
               } catch (parseErr) {
                 if (fileLabel) {
                   fileLabel.textContent = `⚠️ 已載入「${file.name}」，但格式有誤：${parseErr.message}`;
@@ -14167,19 +15085,27 @@
           try {
             const rawText = area.value.trim();
             if (!rawText) throw new Error('請先選擇 .json 檔案或貼上 JSON 內容');
-            const arr = parseImportArray(rawText);
+            const { arr, provenPayload } = parseImportBundle(rawText);
             if (arr.length === 0) throw new Error('開局陣列為空');
             Store.stopDeepAi();
             await LocalSnapshots.saveSnapshot(merge ? '智慧合併匯入前自動備份' : '覆蓋匯入前自動備份', Store.openings);
             Store.pushUndoSnapshot(merge ? '智慧去重合併匯入 JSON' : '覆蓋匯入 JSON');
+            let provenAdded = 0;
+            if (provenPayload) {
+              try {
+                const pRes = FastAI.importProvenPayload(provenPayload);
+                provenAdded = pRes.added || 0;
+              } catch (_) {}
+            }
+            const provenNote = provenAdded > 0 ? `・補進 ${provenAdded.toLocaleString()} 盤必勝快取` : '';
             let toastMsg = '';
             if (merge) {
               const { openings: merged, stats } = TreeUtils.mergeOpeningsSmart(Store.openings, arr);
               Store.openings = merged;
-              toastMsg = `🧩 智慧合併完成：新增 ${stats.addedOpenings} 組開局、合併 ${stats.mergedOpenings} 組（補進 ${stats.addedBranches} 條分支・升級 ${stats.upgradedOngoing} 處未收尾，保留較高熱度）`;
+              toastMsg = `🧩 智慧合併完成：新增 ${stats.addedOpenings} 組開局、合併 ${stats.mergedOpenings} 組（補進 ${stats.addedBranches} 條分支・升級 ${stats.upgradedOngoing} 處未收尾${provenNote}）`;
             } else {
               Store.openings = arr.map((o, i) => TreeUtils.normalizeOpening(o, i));
-              toastMsg = `📤 已成功覆蓋匯入 ${Store.openings.length} 組開局（舊版已存入時光機）！`;
+              toastMsg = `📤 已成功覆蓋匯入 ${Store.openings.length} 組開局${provenNote}（舊版已存入時光機）！`;
             }
             Store.state.openingIndex = 0;
             Store.state.path = [];
@@ -15142,6 +16068,7 @@
       }
     };
 
+    const FasterScanManager = { isActive() { return false; }, isRunning() { return false; }, hasCheckpoint() { return false; }, getState() { return null; }, attachModalUI() {}, detachModalUI() {}, start() {}, resume() {}, pause() {}, clearMemoCache() {}, updateHeaderBadge() {} };
     const AutoFinisher = { init() {}, pauseTemporarily() {}, abortCurrent() {}, openModal() {}, renderIntoContainer() {} };
     const ViewerExporter = { downloadViewerHtml() {} };
 
@@ -15168,15 +16095,22 @@
           'openAuditBtn',
           'openSnapshotsBtn',
           'autoFinishBtn',
+          'jumpNextUnfinishedBtn',
           'openExportModalBtn',
           'exportViewerBtn',
           'openImportModalBtn',
-          'clearAllBtn',
           'newOpeningBtn'
         ].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.classList.add('hidden');
         });
+        const fileWrap = document.getElementById('fileMenuWrap');
+        const provenBtn = document.getElementById('openProvenManagerBtn');
+        const displayPop = document.getElementById('displayMenuPopover');
+        if (provenBtn && displayPop && fileWrap && !displayPop.contains(provenBtn)) {
+          displayPop.appendChild(provenBtn);
+        }
+        if (fileWrap) fileWrap.classList.add('hidden');
         const sortManualBtn = document.getElementById('sortManualBtn');
         if (sortManualBtn) sortManualBtn.textContent = '📌 預設';
         const cloudBtn = document.getElementById('openCloudSyncBtn');
@@ -15189,9 +16123,62 @@
           if (el) el.onclick = fn;
         };
 
+        if (typeof UI.initAiPointerGuard === 'function') UI.initAiPointerGuard();
+
         bindClick('closeModalBtn', Modals.closeModal);
         bindClick('modalBackdrop', (e) => {
           if (e.target.id === 'modalBackdrop') Modals.closeModal();
+        });
+
+        // 方案 B：桌機 🎨 顯示 / 📦 檔案 下拉選單開關與點擊外部自動收合
+        const closeHeaderDropdowns = () => {
+          ['displayMenuPopover', 'fileMenuPopover'].forEach((pid) => {
+            const pop = document.getElementById(pid);
+            if (pop) {
+              pop.classList.add('hidden');
+              pop.classList.remove('flex');
+            }
+          });
+          ['displayMenuBtn', 'fileMenuBtn'].forEach((bid) => {
+            const b = document.getElementById(bid);
+            if (b) b.setAttribute('aria-expanded', 'false');
+          });
+        };
+        const toggleHeaderDropdown = (btnId, popId) => {
+          const pop = document.getElementById(popId);
+          const btn = document.getElementById(btnId);
+          if (!pop || !btn) return;
+          const willOpen = pop.classList.contains('hidden');
+          closeHeaderDropdowns();
+          if (willOpen) {
+            pop.classList.remove('hidden');
+            pop.classList.add('flex');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        };
+        bindClick('displayMenuBtn', (e) => {
+          e.stopPropagation();
+          toggleHeaderDropdown('displayMenuBtn', 'displayMenuPopover');
+        });
+        bindClick('fileMenuBtn', (e) => {
+          e.stopPropagation();
+          toggleHeaderDropdown('fileMenuBtn', 'fileMenuPopover');
+        });
+        const filePopEl = document.getElementById('fileMenuPopover');
+        if (filePopEl) {
+          filePopEl.addEventListener('click', (e) => {
+            if (e.target.closest('button')) closeHeaderDropdowns();
+          });
+        }
+        const displayPopEl = document.getElementById('displayMenuPopover');
+        if (displayPopEl) {
+          displayPopEl.addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (b && (b.id === 'openHotkeyBtn' || b.id === 'openProvenManagerBtn')) closeHeaderDropdowns();
+          });
+        }
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.hdr-dropdown-wrap')) closeHeaderDropdowns();
         });
 
         bindClick('mobileOpenDrawerBtn', () => UI.setMobileDrawer(true));
@@ -15242,6 +16229,7 @@
         });
         bindClick('copyReportBtn', UI.copyBattleReport);
         bindClick('openHotkeyBtn', Modals.openHotkeyModal);
+        bindClick('openProvenManagerBtn', Modals.openProvenCacheModal);
 
         // #4 Fairy-SF 核心數（Threads）與記憶體（Hash）選擇
         document.querySelectorAll('#fairyThreadsGroup .fairy-th-btn').forEach((btn) => {
@@ -15284,7 +16272,7 @@
         } else {
           bindClick('undoEditBtn', Store.undoLastEdit);
           bindClick('openCloudSyncBtn', Modals.openCloudSyncModal);
-          bindClick('openAuditBtn', () => Modals.openAuditModal());
+          bindClick('openAuditBtn', () => Modals.openAuditModal(FasterScanManager.isActive() ? 'faster' : 'endgame'));
           bindClick('openSnapshotsBtn', Modals.openSnapshotsModal);
           bindClick('autoFinishBtn', () => AutoFinisher.openModal());
           bindClick('jumpNextUnfinishedBtn', () => Store.jumpToNextUnfinishedNode());
@@ -15292,23 +16280,6 @@
           bindClick('exportViewerBtn', () => ViewerExporter.downloadViewerHtml());
           bindClick('openImportModalBtn', Modals.openImportModal);
           bindClick('newOpeningBtn', Modals.openNewOpeningModal);
-
-          bindClick('clearAllBtn', () => {
-            Modals.openConfirmModal('清空本機資料確認', '確定要清空目前畫面上的全部開局並恢復為範例資料嗎？清空前會自動存入「🕰️ 時光機」與 Ctrl+Z 復原快照。', async () => {
-              Store.stopDeepAi();
-              await LocalSnapshots.saveSnapshot('清空資料前自動備份', Store.openings, { allowDuplicate: true });
-              Store.pushUndoSnapshot('清空資料');
-              Store.openings = Config.SAMPLE_OPENINGS.map((o, i) => TreeUtils.normalizeOpening(o, i));
-              Store.state.openingIndex = 0;
-              Store.state.path = [];
-              Store.state.countedWinInCurrentRun = false;
-              Store.state.countedBranchHitsInRun.clear();
-              FastAI.clearPersistentTT();
-              Store.saveOpenings(false);
-              UI.renderAll();
-              Utils.showToast('🗑️ 已重置為範例資料（舊版已存入時光機，亦可按 Ctrl+Z 復原）');
-            });
-          });
         }
 
         document.querySelectorAll('#sizeFilterGroup .size-btn').forEach((btn) => {
@@ -15389,19 +16360,7 @@
           UI.renderTranspositionPanel();
         });
 
-        bindClick('provenCacheBadge', () => {
-          const cnt = FastAI.getProvenCacheSize();
-          Modals.openConfirmModal(
-            '⚡ 必勝攻略快取表管理',
-            `目前已在本機瀏覽器鎖定 ${cnt.toLocaleString()} 盤已驗證必勝盤面（包含所有對手應手與上下鏡像對稱盤面）。之後遇到這些盤面會直接 0ms 秒讀，完全免重算且不會影響原棋譜。要清空這份本機快取嗎？`,
-            async () => {
-              await FastAI.clearProvenCache();
-              FastAI.clearPersistentTT(true);
-              Utils.showToast('🧹 已清空本機必勝快取表');
-              UI.renderAiResultPanel();
-            }
-          );
-        });
+        bindClick('provenCacheBadge', Modals.openProvenCacheModal);
 
         bindClick('runFairySfBtn', () => {
           Store.state.aiDismissedHash = null;
@@ -15611,6 +16570,7 @@
           st.openingSortMode = localStorage.getItem(Config.OPENING_SORT_KEY) || 'playCount';
           st.sortBranchesByHit = localStorage.getItem(Config.BRANCH_SORT_KEY) !== '0';
           st.autoOpenSingle = localStorage.getItem(Config.AUTO_OPEN_SINGLE_KEY) !== '0';
+          st.syncProvenToCloud = localStorage.getItem(Config.PROVEN_CLOUD_SYNC_KEY) !== '0';
           savedTheme = localStorage.getItem(Config.THEME_KEY) || 'eyecare';
           savedLargeBoard = localStorage.getItem(Config.LARGE_BOARD_KEY) === '1';
           savedDirDots = localStorage.getItem(Config.PIECE_DIR_DOTS_KEY) !== '0';
