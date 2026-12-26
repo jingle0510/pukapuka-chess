@@ -10502,18 +10502,32 @@
             const withinTarget = maxTargetMoves === 0 || moves <= maxTargetMoves;
             const strictlyShorter = mp < c.recordedPlies;
             if (withinTarget && strictlyShorter && pvHasNoRepetition(c.board, c.bench, c.cols, c.rows, solved.pv, priorHashes)) {
-              foundPv = solved.pv;
-              foundPlies = mp;
-              foundWinType = solved.winType || 'capture';
-              engineTag = solved.engineMode || 'fairy_wasm';
+              const firstStep = Rules.formatMoveToStep('me', solved.pv[0]);
+              const isExistingMeStep = !c.isOngoingLeaf && c.node && !Array.isArray(c.node) && !TreeUtils.isTerminalNode(c.node);
+              const sameFirstMove = isExistingMeStep && Rules.moveSignature(c.node) === Rules.moveSignature(firstStep);
+              // 若原本這一步與 AI 首步完全相同：
+              // - 若為 1 手必勝且原節點漏標終局，保留為「補完 1 手收尾」
+              // - 其餘情況（真正的改招點在更深層子節點，掃描器會直接抓到深層分岔點），不在此層誤列「原A→建議A」，避免無意義重複與誤蓋同層敵手分支
+              const isUnmarkedOneMoveFix = sameFirstMove && mp === 1 && !(TreeUtils.isTerminalNode(c.node.next) && (c.node.next.win === 'capture' || c.node.next.win === 'goal'));
+              if (!sameFirstMove || isUnmarkedOneMoveFix) {
+                foundPv = solved.pv;
+                foundPlies = mp;
+                foundWinType = solved.winType || 'capture';
+                engineTag = solved.engineMode || 'fairy_wasm';
+              }
             }
           }
 
           if (foundPv) {
             const firstStep = Rules.formatMoveToStep('me', foundPv[0]);
-            const kind = c.isOngoingLeaf ? 'fill_ongoing' : 'faster_mate';
+            const isExistingMeStep = !c.isOngoingLeaf && c.node && !Array.isArray(c.node) && !TreeUtils.isTerminalNode(c.node);
+            const sameFirstMove = isExistingMeStep && Rules.moveSignature(c.node) === Rules.moveSignature(firstStep);
+            const kind = c.isOngoingLeaf
+              ? 'fill_ongoing'
+              : (sameFirstMove && foundPlies === 1 ? 'fix_win_terminal' : 'faster_mate');
             items.push({
               ...c,
+              oldMoveSig: isExistingMeStep ? Rules.moveSignature(c.node) : '',
               pv: foundPv,
               winType: foundWinType,
               newPlies: foundPlies,
@@ -10535,14 +10549,59 @@
         return { items, candidates, nextIdx: total, totalScanned: total, total, memoHits, cancelled: false };
       },
 
-      // 安全批次替換更快殺法（由淺層往深層套用，自動略過已被上層取代的舊子孫節點，並保留目前有效瀏覽路徑）
+      // 依原始物件參考或 opId + pathSigs 重定位更快殺法目標節點（避免雲端同步／復原／重排後失效無法一鍵替換）
+      resolveFasterItemTarget(it) {
+        if (!it) return null;
+        let resolved = null;
+        if (Audit.isPathReachable(it.opIdx, it.path, it.node)) {
+          const op = Store.openings[it.opIdx];
+          if (op) {
+            resolved = {
+              op,
+              opIdx: it.opIdx,
+              path: it.path,
+              parentStep: it.path.length > 0 ? it.path[it.path.length - 1] : null,
+              node: it.node
+            };
+          }
+        }
+        if (!resolved) {
+          const sigs = Array.isArray(it.pathSigs) ? it.pathSigs : (it.path || []).map((s) => Rules.moveSignature(s));
+          const bySigs = Audit.resolveNodeBySigs(it.opId, it.opIdx, sigs);
+          if (!bySigs || !bySigs.op) return null;
+          resolved = bySigs;
+        }
+        const n = resolved.node;
+        if (it.isOngoingLeaf) {
+          const isEmptyArr = Array.isArray(n) && n.length === 0;
+          const stillOngoing = !n || isEmptyArr || (TreeUtils.isTerminalNode(n) && n.win !== 'capture' && n.win !== 'goal');
+          if (!stillOngoing) return null;
+        } else {
+          if (!n || Array.isArray(n) || TreeUtils.isTerminalNode(n) || n.side !== 'me') return null;
+          if (it.oldMoveSig && Rules.moveSignature(n) !== it.oldMoveSig) return null;
+          if (it.kind === 'fix_win_terminal') {
+            const alreadyWinTerm = TreeUtils.isTerminalNode(n.next) && (n.next.win === 'capture' || n.next.win === 'goal');
+            if (alreadyWinTerm) return null;
+          } else {
+            const curWorst = TreeUtils.getWorstWinPlies(n);
+            if (curWorst <= it.newPlies) return null;
+          }
+        }
+        it.opIdx = resolved.opIdx;
+        it.path = resolved.path;
+        it.parentStep = resolved.parentStep;
+        it.node = resolved.node;
+        return resolved;
+      },
+
+      // 安全批次替換更快殺法（由淺層往深層套用，支援簽章重定位與自動略過上層涵蓋子節點，並保留目前有效瀏覽路徑）
       applyBatchFasterMates(items, filterFn = null, snapshotLabel = '批次替換更快殺法') {
         const targets = (Array.isArray(items) ? items : []).filter((it) => !filterFn || filterFn(it));
         if (targets.length === 0) return { replaced: 0, skippedNested: 0 };
 
-        // 由淺到深排序：先替換上層節點，下層已被丟棄的舊節點自然透過 isPathReachable 略過
+        // 由淺到深排序：先替換上層節點，下層已被丟棄的舊節點自然透過重定位檢查略過
         const ordered = [...targets].sort((a, b) => (a.opIdx - b.opIdx) || (a.path.length - b.path.length));
-        const validFirstPass = ordered.filter((it) => Audit.isPathReachable(it.opIdx, it.path, it.node));
+        const validFirstPass = ordered.filter((it) => !!Audit.resolveFasterItemTarget(it));
         if (validFirstPass.length === 0) return { replaced: 0, skippedNested: targets.length };
 
         Store.stopDeepAi();
@@ -10550,24 +10609,43 @@
 
         let replaced = 0;
         let skippedNested = 0;
+        const touchedOps = new Set();
 
         for (const it of ordered) {
-          if (!Audit.isPathReachable(it.opIdx, it.path, it.node)) {
+          const resolved = Audit.resolveFasterItemTarget(it);
+          if (!resolved || !resolved.op) {
             skippedNested++;
             continue;
           }
-          const built = Rules.buildFasterMateSubtree(it.board, it.bench, it.cols, it.rows, it.pv, it.winType);
-          // 若為同步補完終局標記，保留原節點備註
-          if (it.kind === 'fix_win_terminal' && it.node?.move?.note && built.node?.move && !built.node.move.note) {
-            built.node.move.note = it.node.move.note;
+          try {
+            const built = Rules.buildFasterMateSubtree(it.board, it.bench, it.cols, it.rows, it.pv, it.winType);
+            // 若為同步補完終局標記，保留原節點備註
+            if (it.kind === 'fix_win_terminal' && resolved.node?.move?.note && built.node?.move && !built.node.move.note) {
+              built.node.move.note = resolved.node.move.note;
+            }
+            if (resolved.path.length === 0) {
+              resolved.op.tree = built.node;
+            } else if (resolved.parentStep) {
+              resolved.parentStep.next = built.node;
+            }
+            touchedOps.add(resolved.opIdx);
+            replaced++;
+          } catch (err) {
+            console.error('批次替換更快殺法單筆略過:', it.opTitle, err);
+            skippedNested++;
           }
-          if (it.path.length === 0) {
-            Store.openings[it.opIdx].tree = built.node;
-          } else {
-            it.parentStep.next = built.node;
-          }
-          replaced++;
         }
+
+        if (replaced === 0) {
+          Store.undoStack.pop();
+          Store.updateUndoButton();
+          return { replaced: 0, skippedNested };
+        }
+
+        touchedOps.forEach((opIdx) => {
+          const op = Store.openings[opIdx];
+          if (op) TreeUtils.sortOpeningEnemyBranches(op);
+        });
 
         // 若目前正在瀏覽的路徑中有步驟因替換而失效，僅截斷至最後仍有效的節點，不無故踢回第 0 步
         const activeOp = Store.openings[Store.state.openingIndex];
@@ -10586,7 +10664,7 @@
         // 同步從快取掃描清單移除已處理或已失效的項目
         if (Store.state.fasterAuditResults && Array.isArray(Store.state.fasterAuditResults.items)) {
           Store.state.fasterAuditResults.items = Store.state.fasterAuditResults.items.filter(
-            (it) => Audit.isPathReachable(it.opIdx, it.path, it.node)
+            (it) => !!Audit.resolveFasterItemTarget(it)
           );
         }
 
@@ -12714,7 +12792,9 @@
             (quick.matePlies || quick.pv.length) < recordedPlies
           ) {
             const first = Rules.formatMoveToStep('me', quick.pv[0]);
-            const isSameOneMoveFix = quick.pv.length === 1 && Rules.moveSignature(pos.node) === Rules.moveSignature(first);
+            const sameFirstMove = Rules.moveSignature(pos.node) === Rules.moveSignature(first);
+            const isSameOneMoveFix = quick.pv.length === 1 && sameFirstMove && !(TreeUtils.isTerminalNode(pos.node.next) && (pos.node.next.win === 'capture' || pos.node.next.win === 'goal'));
+            if (sameFirstMove && !isSameOneMoveFix) return;
             const titleText = isSameOneMoveFix
               ? '🔧 此步已達 1手必勝，但尚未標記終局收尾！'
               : `💡 偵測到更快殺法（${Math.ceil(quick.pv.length / 2)}手必勝）！`;
@@ -14421,21 +14501,25 @@
             }
 
             const oneHandCount = items.filter((it) => it.newPlies === 1).length;
-            const twoHandCount = items.filter((it) => it.newPlies === 3).length;
-            const threeHandCount = items.filter((it) => it.newPlies >= 5).length;
-            const completeItems = items.filter((it) => it.newPlies <= 3);
+            const shortCompleteCount = items.filter((it) => it.newPlies === 3 || it.newPlies === 5).length;
+            const deepMainCount = items.filter((it) => it.newPlies > 5).length;
+            const completeItems = items.filter((it) => it.newPlies <= 5);
             const scopeLabel = res.scope === 'all' ? '全庫' : '本局';
+            const summaryParts = [];
+            if (oneHandCount > 0) summaryParts.push(`1手必勝/補終局 <strong class="text-emerald-300">${oneHandCount}</strong>`);
+            if (shortCompleteCount > 0) summaryParts.push(`2～3手完整收尾 <strong class="text-amber-200">${shortCompleteCount}</strong>`);
+            if (deepMainCount > 0) summaryParts.push(`4手以上主變線 <strong class="text-violet-200">${deepMainCount}</strong>`);
 
             resultsBox.innerHTML = `
               <div class="p-3 rounded-xl bg-amber-950/45 border border-amber-400/45 flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs text-slate-200 leading-relaxed">
                   已掃描 <strong class="text-white">${res.totalScanned}</strong> 個我方節點${res.cancelled ? '（已中途停止）' : ''}，共找到 <strong class="text-amber-300">${items.length}</strong> 處可優化：
-                  ${oneHandCount > 0 ? `1手必勝/補終局 <strong class="text-emerald-300">${oneHandCount}</strong>` : ''}${oneHandCount > 0 && twoHandCount > 0 ? '・' : ''}${twoHandCount > 0 ? `2手完整收尾 <strong class="text-amber-200">${twoHandCount}</strong>` : ''}${(oneHandCount > 0 || twoHandCount > 0) && threeHandCount > 0 ? '・' : ''}${threeHandCount > 0 ? `3手主變線 <strong class="text-violet-200">${threeHandCount}</strong>` : ''}。
+                  ${summaryParts.join('・')}。
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${completeItems.length > 0 && completeItems.length < items.length ? `
                     <button type="button" id="batchApplyCompleteFasterBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-100 text-xs font-extrabold transition">
-                      🏆 僅替換 1～2手完整 (${completeItems.length})
+                      🏆 僅替換 1～3手完整 (${completeItems.length})
                     </button>
                   ` : ''}
                   <button type="button" id="batchApplyAllFasterBtn" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">
@@ -14447,14 +14531,13 @@
             `;
 
             const doBatchReplace = (filterFn, label) => {
-              const appliedTargets = items.filter((it) => !filterFn || filterFn(it));
               const out = Audit.applyBatchFasterMates(items, filterFn, label);
+              FasterScanManager.pruneStaleItems();
               if (out.replaced > 0) {
-                FasterScanManager.removeAppliedItems(appliedTargets);
                 const skipNote = out.skippedNested > 0 ? `（已自動略過 ${out.skippedNested} 處上層涵蓋子節點）` : '';
                 Utils.showToast(`⚡ 已一鍵替換 ${out.replaced} 處更快殺法！${skipNote}（可按 Ctrl+Z 復原）`);
               } else {
-                Utils.showToast('沒有需要替換的有效節點', 'warn');
+                Utils.showToast('ℹ️ 這些項目已被上層覆蓋或已達更短殺法，已自動清理清單', 'info');
               }
               UI.renderAll();
               Modals.openAuditModal('faster');
@@ -14466,7 +14549,7 @@
             }
             const applyCompleteBtn = document.getElementById('batchApplyCompleteFasterBtn');
             if (applyCompleteBtn) {
-              applyCompleteBtn.onclick = () => doBatchReplace((it) => it.newPlies <= 3, `一鍵替換${scopeLabel} 1～2手完整必勝`);
+              applyCompleteBtn.onclick = () => doBatchReplace((it) => it.newPlies <= 5, `一鍵替換${scopeLabel} 1～3手完整必勝`);
             }
 
             const listEl = document.getElementById('fasterList');
@@ -14483,8 +14566,8 @@
                 badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/50 text-sky-200 text-[10px] font-extrabold">✨ 待收尾補完 ${newHands}手勝</span>`;
               } else if (item.newPlies === 1) {
                 badgeHtml = '<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold">⚡ 1手必勝</span>';
-              } else if (item.newPlies === 3) {
-                badgeHtml = '<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold">🏆 2手完整收尾</span>';
+              } else if (item.newPlies === 3 || item.newPlies === 5) {
+                badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold">🏆 ${newHands}手完整收尾</span>`;
               } else {
                 badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-violet-500/25 border border-violet-400/50 text-violet-200 text-[10px] font-extrabold">🧠 ${newHands}手主變線</span>`;
               }
@@ -14510,14 +14593,25 @@
               `;
               card.querySelector('.apply-f-btn').onclick = () => {
                 const out = Audit.applyBatchFasterMates([item], null, `替換更快殺法：${item.suggestedLabel}`);
+                FasterScanManager.pruneStaleItems();
                 if (out.replaced > 0) {
-                  FasterScanManager.removeAppliedItems([item]);
                   Utils.showToast(`⚡ 已替換為「${item.suggestedLabel}」（可按 Ctrl+Z 復原）`);
+                } else {
+                  Utils.showToast('ℹ️ 此項目已被覆蓋或已達更短殺法，已自動移出清單', 'info');
                 }
                 UI.renderAll();
                 Modals.openAuditModal('faster');
               };
-              card.querySelector('.jump-f-btn').onclick = () => jumpToAuditPos(item.opIdx, item.path);
+              card.querySelector('.jump-f-btn').onclick = () => {
+                const resolved = Audit.resolveFasterItemTarget(item);
+                if (resolved) {
+                  jumpToAuditPos(resolved.opIdx, resolved.path);
+                } else {
+                  FasterScanManager.pruneStaleItems();
+                  Utils.showToast('ℹ️ 此節點已被覆蓋或更新，已自動清理清單', 'info');
+                  Modals.openAuditModal('faster');
+                }
+              };
               listEl.appendChild(card);
             });
 
@@ -16298,6 +16392,7 @@
       let memoHits = 0;
       let currentLabel = '';
       let items = [];
+      let liveScanItemsRef = null;
       let modalHooks = null;
 
       function updateHeaderBadge() {
@@ -16394,7 +16489,10 @@
             total = p.total;
             memoHits = p.memoHits || 0;
             if (Array.isArray(p.candidates)) candidates = p.candidates;
-            if (Array.isArray(p.items)) items = [...p.items];
+            if (Array.isArray(p.items)) {
+              liveScanItemsRef = p.items;
+              items = [...p.items];
+            }
             if (p.currentLabel) currentLabel = p.currentLabel;
             notifyUI();
           }
@@ -16402,12 +16500,13 @@
 
         if (scanId !== myId) return;
         running = false;
+        liveScanItemsRef = null;
         Store.state.fasterAuditRunning = false;
         candidates = Array.isArray(res.candidates) ? res.candidates : candidates;
         cursorIdx = typeof res.nextIdx === 'number' ? res.nextIdx : res.totalScanned;
         total = res.total;
         memoHits = res.memoHits || 0;
-        items = Array.isArray(res.items) ? [...res.items] : items;
+        items = (Array.isArray(res.items) ? res.items : items).filter((it) => !!Audit.resolveFasterItemTarget(it));
         paused = !!res.cancelled && cursorIdx < total;
         currentLabel = paused ? `已暫停於第 ${cursorIdx}/${total} 題` : '';
 
@@ -16464,11 +16563,35 @@
       function removeAppliedItems(appliedList) {
         if (!Array.isArray(appliedList) || appliedList.length === 0) return;
         const appliedSet = new Set(appliedList);
+        if (Array.isArray(liveScanItemsRef)) {
+          for (let i = liveScanItemsRef.length - 1; i >= 0; i--) {
+            if (appliedSet.has(liveScanItemsRef[i])) liveScanItemsRef.splice(i, 1);
+          }
+        }
         items = items.filter((it) => !appliedSet.has(it));
         if (Store.state.fasterAuditResults && Array.isArray(Store.state.fasterAuditResults.items)) {
           Store.state.fasterAuditResults.items = Store.state.fasterAuditResults.items.filter((it) => !appliedSet.has(it));
         }
         notifyUI();
+      }
+
+      function pruneStaleItems() {
+        const before = items.length;
+        if (Array.isArray(liveScanItemsRef)) {
+          for (let i = liveScanItemsRef.length - 1; i >= 0; i--) {
+            if (!Audit.resolveFasterItemTarget(liveScanItemsRef[i])) {
+              liveScanItemsRef.splice(i, 1);
+            }
+          }
+        }
+        items = items.filter((it) => !!Audit.resolveFasterItemTarget(it));
+        if (Store.state.fasterAuditResults && Array.isArray(Store.state.fasterAuditResults.items)) {
+          Store.state.fasterAuditResults.items = Store.state.fasterAuditResults.items.filter(
+            (it) => !!Audit.resolveFasterItemTarget(it)
+          );
+        }
+        notifyUI();
+        return before - items.length;
       }
 
       return {
@@ -16483,6 +16606,7 @@
         pause,
         clearMemoCache,
         removeAppliedItems,
+        pruneStaleItems,
         updateHeaderBadge
       };
     })();
@@ -17364,7 +17488,7 @@
           throw new Error('找不到編輯專用模組標記，已中止匯出');
         }
         viewerScript = viewerScript.slice(0, eIdx1)
-          + 'const FasterScanManager = { isActive() { return false; }, isRunning() { return false; }, hasCheckpoint() { return false; }, getState() { return null; }, attachModalUI() {}, detachModalUI() {}, start() {}, resume() {}, pause() {}, clearMemoCache() {}, updateHeaderBadge() {} };\n'
+          + 'const FasterScanManager = { isActive() { return false; }, isRunning() { return false; }, hasCheckpoint() { return false; }, getState() { return null; }, attachModalUI() {}, detachModalUI() {}, start() {}, resume() {}, pause() {}, clearMemoCache() {}, removeAppliedItems() {}, pruneStaleItems() {}, updateHeaderBadge() {} };\n'
           + '    const AutoFinisher = { init() {}, pauseTemporarily() {}, abortCurrent() {}, openModal() {}, renderIntoContainer() {} };\n'
           + '    const ViewerExporter = { downloadViewerHtml() {} };'
           + viewerScript.slice(eIdx2 + edEnd.length);
