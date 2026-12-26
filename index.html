@@ -1019,7 +1019,19 @@
       <!-- 單人／多人對戰區分頁切換 -->
       <div id="sidebarModeSwitchGroup" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800/90">
         <button type="button" data-mode="solo" class="mode-tab-btn py-1.5 rounded-lg text-xs font-extrabold border transition bg-sky-500/25 border-sky-400 text-sky-100">🤖 單人區 (0)</button>
-        <button type="button" data-mode="multiplayer" class="mode-tab-btn py-1.5 rounded-lg text-xs font-extrabold border transition bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200">👥 多人區 (0)</button>
+        <button type="button" data-mode="multiplayer" class="mode-tab-btn py-1.5 rounded-lg text-xs font-extrabold border transition bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200">👥 多人區</button>
+      </div>
+
+      <!-- 多人模式專屬：一鍵切換我方先手（保留單人路徑）與對方先手（獨立後手樹） -->
+      <div id="mpFirstTurnBar" class="hidden bg-violet-950/40 border border-violet-500/40 rounded-xl p-2 space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] font-extrabold text-violet-200">
+          <span>⚔️ 多人先／後手切換</span>
+          <span class="text-slate-400 font-bold">開局共用・不計統計</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-turn="me" class="mp-turn-btn py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-sky-500/30 border-sky-400 text-sky-100">🔵 我方先手</button>
+          <button type="button" data-turn="enemy" class="mp-turn-btn py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-slate-900 border-slate-700 text-slate-300">🟠 對方先手</button>
+        </div>
       </div>
 
       <!-- 手機／平板專屬：篩到唯一定位自動載入並關閉抽屜 -->
@@ -1096,7 +1108,7 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <span id="currentSizeBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold shrink-0">4x3</span>
             <span id="openingModeBadge" class="hidden px-2 py-0.5 rounded-md bg-violet-500/25 border border-violet-400/50 text-violet-200 text-[11px] font-extrabold shrink-0">👥 多人</span>
-            <span id="openingFirstTurnBadge" class="hidden px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-400/50 text-orange-200 text-[11px] font-extrabold shrink-0">🟠 敵先手</span>
+            <button id="openingFirstTurnBadge" type="button" title="點擊切換多人「我方先手（保留單人路徑）」與「對方先手（獨立後手樹）」" class="hidden px-2 py-0.5 rounded-md bg-orange-500/20 hover:bg-orange-500/35 border border-orange-400/50 text-orange-200 text-[11px] font-extrabold shrink-0 transition cursor-pointer">🟠 敵先手 ⇄</button>
             <span id="turnStatusBadge" class="px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/40 text-blue-200 text-[11px] font-extrabold">我方回合</span>
             <span id="moveCounterText" class="text-[11px] sm:text-xs text-slate-400 font-semibold">第 1 手 (0 半步)</span>
           </div>
@@ -1377,6 +1389,7 @@
       THREAT_WARN_KEY: 'ocean_chess_threat_warn_v1',
       COORD_RULER_KEY: 'ocean_chess_coord_ruler_v1',
       ACTIVE_MODE_KEY: 'ocean_chess_active_mode_v1',
+      MP_FIRST_TURN_KEY: 'ocean_chess_mp_first_turn_v1',
       PINK_DOLPHIN_DATA_URI: 'data:image/png;base64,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',
       VIEWER_GUIDE_SEEN_KEY: 'ocean_chess_viewer_guide_seen_v1',
       THEMES: [
@@ -1823,7 +1836,7 @@
       },
 
       sortOpeningEnemyBranches(op) {
-        if (!op || !op.tree) return;
+        if (!op || (!op.tree && !op.enemyFirstTree)) return;
         const board = (op.initial?.board || []).map((p) => ({ ...p }));
         const bench = {
           me: [...(op.initial?.bench?.me || [])],
@@ -1849,7 +1862,14 @@
             walk(node.next, nb, nbn);
           }
         }
-        walk(op.tree, board, bench);
+        if (op.tree) walk(op.tree, board, bench);
+        if (op.enemyFirstTree) {
+          walk(
+            op.enemyFirstTree,
+            board.map((p) => ({ ...p })),
+            { me: [...bench.me], enemy: [...bench.enemy] }
+          );
+        }
       },
 
       buildChainFromSteps(steps, winType = 'capture') {
@@ -1869,7 +1889,6 @@
         const cols = op.cols || 4;
         const rows = op.rows || (size === '4x4' ? 4 : 3);
         const mode = op.mode === 'multiplayer' ? 'multiplayer' : 'solo';
-        const firstTurn = op.firstTurn === 'enemy' ? 'enemy' : 'me';
         const board = Array.isArray(op.initial?.board)
           ? op.initial.board.map((p) => ({ x: Number(p.x), y: Number(p.y), side: p.side, type: p.type }))
           : [];
@@ -1877,27 +1896,34 @@
           me: Array.isArray(op.initial?.bench?.me) ? [...op.initial.bench.me] : [],
           enemy: Array.isArray(op.initial?.bench?.enemy) ? [...op.initial.bench.enemy] : []
         };
-        const tree = op.tree || null;
+        let tree = op.tree || null;
+        let enemyFirstTree = op.enemyFirstTree || null;
+        // 相容舊版單樹敵先手資料：搬移至 enemyFirstTree
+        if (op.firstTurn === 'enemy' && tree && !enemyFirstTree) {
+          enemyFirstTree = tree;
+          tree = null;
+        }
         const normalized = {
           id: op.id || `op_${Date.now()}_${idx}`,
           title: op.title || op.name || `未命名開局 ${idx + 1}`,
           mode,
-          firstTurn,
           size,
           cols,
           rows,
           routeCount: op.routeCount || 0,
-          ongoingCount: tree ? TreeUtils.countOngoingNodes(tree) : 1,
+          ongoingCount: mode === 'multiplayer' ? 0 : (tree ? TreeUtils.countOngoingNodes(tree) : 1),
           winSummary: op.winSummary || '衝線 / 斬殺',
           pinned: !!op.pinned,
           playCount: mode === 'multiplayer' ? 0 : Math.max(0, Number(op.playCount) || 0),
           initial: { board, bench },
           tree
         };
-        if (tree && typeof Rules !== 'undefined' && typeof Rules.autoTagOpening === 'function') {
+        if (enemyFirstTree) normalized.enemyFirstTree = enemyFirstTree;
+        if ((tree || enemyFirstTree) && typeof Rules !== 'undefined' && typeof Rules.autoTagOpening === 'function') {
           Rules.autoTagOpening(normalized, { respectManual: true, clearLegacy: false });
         }
-        TreeUtils.enforcePassBottomInTree(tree);
+        if (tree) TreeUtils.enforcePassBottomInTree(tree);
+        if (enemyFirstTree) TreeUtils.enforcePassBottomInTree(enemyFirstTree);
         return normalized;
       },
 
@@ -1970,7 +1996,7 @@
         return a;
       },
 
-      // #18 智慧去重合併開局陣列：依模式＋先手方＋初始盤面＋備戰區比對，不產生重複開局，並保留較高實戰次數與分支熱度
+      // #18 智慧去重合併開局陣列：依初始盤面＋備戰區比對，同時合併我方先手樹 (tree) 與對方先手樹 (enemyFirstTree)
       mergeOpeningsSmart(baseList, incomingList) {
         const merged = (Array.isArray(baseList) ? baseList : []).map((o, i) => TreeUtils.normalizeOpening(JSON.parse(JSON.stringify(o)), i));
         const incoming = (Array.isArray(incomingList) ? incomingList : []).map((o, i) => TreeUtils.normalizeOpening(JSON.parse(JSON.stringify(o)), i));
@@ -1979,9 +2005,7 @@
         const getOpKey = (op) => {
           const cols = op.cols || 4;
           const rows = op.rows || (op.size === '4x4' ? 4 : 3);
-          const mode = op.mode === 'multiplayer' ? 'multiplayer' : 'solo';
-          const firstTurn = op.firstTurn === 'enemy' ? 'enemy' : 'me';
-          return `${mode}|${firstTurn}|${cols}x${rows}|${Rules.hashBoardState(op.initial?.board || [], op.initial?.bench || { me: [], enemy: [] }, firstTurn, cols, rows)}`;
+          return `${cols}x${rows}|${Rules.hashBoardState(op.initial?.board || [], op.initial?.bench || { me: [], enemy: [] }, 'me', cols, rows)}`;
         };
 
         const indexMap = new Map();
@@ -1995,14 +2019,20 @@
             indexMap.set(key, inc);
             stats.addedOpenings++;
           } else {
+            if (existing.mode === 'multiplayer' && inc.mode !== 'multiplayer') {
+              existing.mode = 'solo';
+            }
             existing.playCount = existing.mode === 'multiplayer'
               ? 0
               : Math.max(Number(existing.playCount) || 0, Number(inc.playCount) || 0);
             existing.pinned = !!(existing.pinned || inc.pinned);
             existing.tree = TreeUtils.mergeTreesSmart(existing.tree, inc.tree, stats);
+            if (existing.enemyFirstTree || inc.enemyFirstTree) {
+              existing.enemyFirstTree = TreeUtils.mergeTreesSmart(existing.enemyFirstTree || null, inc.enemyFirstTree || null, stats);
+            }
             TreeUtils.sortOpeningEnemyBranches(existing);
-            existing.routeCount = TreeUtils.countTreeRoutes(existing.tree);
-            existing.ongoingCount = existing.tree ? TreeUtils.countOngoingNodes(existing.tree) : 1;
+            existing.routeCount = existing.mode === 'multiplayer' ? 0 : TreeUtils.countTreeRoutes(existing.tree);
+            existing.ongoingCount = existing.mode === 'multiplayer' ? 0 : (existing.tree ? TreeUtils.countOngoingNodes(existing.tree) : 1);
             stats.mergedOpenings++;
           }
         }
@@ -2341,7 +2371,7 @@
       // 自動為整組開局補齊缺少的敵方標籤（預設尊重手動覆寫 tagManual，可選擇同時清除舊版「敵進攻／敵退守／敵換子」）
       autoTagOpening(op, options = {}) {
         const { respectManual = true, clearLegacy = false } = options || {};
-        if (!op || !op.tree) return { tagged: 0, cleanedLegacy: 0 };
+        if (!op || (!op.tree && !op.enemyFirstTree)) return { tagged: 0, cleanedLegacy: 0 };
         const cols = op.cols || 4;
         const rows = op.rows || (op.size === '4x4' ? 4 : 3);
         const LEGACY_TAGS = new Set(['敵進攻', '敵退守', '敵換子']);
@@ -2383,7 +2413,15 @@
             }
           }
 
-          walk(op.tree, board, bench, 0);
+          if (op.tree) walk(op.tree, board, bench, 0);
+          if (op.enemyFirstTree) {
+            walk(
+              op.enemyFirstTree,
+              board.map((p) => ({ ...p })),
+              { me: [...bench.me], enemy: [...bench.enemy] },
+              0
+            );
+          }
         } catch (err) {
           console.warn('自動套用開局標籤略過異常:', op?.title, err);
         }
@@ -3043,20 +3081,15 @@
         return op && op.firstTurn === 'enemy' ? 'enemy' : 'me';
       },
 
-      // 依現有命名慣例自動產生開局名稱：[多人_][敵先_]{規格}_我(x,y)_敵(x,y)[_我備(...)][_敵備(...)]
+      // 依現有命名慣例自動產生開局名稱：[多人_]{規格}_我(x,y)_敵(x,y)[_我備(...)][_敵備(...)]
       generateOpeningAutoTitle(size, board = [], bench = { me: [], enemy: [] }, options = {}) {
         const mode = options?.mode === 'multiplayer' ? 'multiplayer' : 'solo';
-        const firstTurn = options?.firstTurn === 'enemy' ? 'enemy' : 'me';
         const meK = (board || []).find((p) => p.side === 'me' && p.type === 'K');
         const enK = (board || []).find((p) => p.side === 'enemy' && p.type === 'K');
         const mePos = meK ? `我(${meK.x},${meK.y})` : '我(?)';
         const enPos = enK ? `敵(${enK.x},${enK.y})` : '敵(?)';
         const parts = [];
-        if (mode === 'multiplayer') {
-          parts.push(firstTurn === 'enemy' ? '多人(敵先)' : '多人(我先)');
-        } else if (firstTurn === 'enemy') {
-          parts.push('敵先');
-        }
+        if (mode === 'multiplayer') parts.push('多人');
         parts.push(size || '4x3', mePos, enPos);
 
         const meBenchNames = (bench?.me || []).map((t) => Config.PIECE_INFO[t]?.name || t).join('');
@@ -3066,27 +3099,22 @@
         return parts.join('_');
       },
 
-      // #8 檢查是否已存在完全相同分區＋先手方＋規格＋初始盤面＋雙方備戰區的開局
-      findDuplicateOpening(size, board = [], bench = { me: [], enemy: [] }, openings = Store.openings, options = {}) {
+      // #8 檢查是否已存在完全相同規格＋初始盤面＋雙方備戰區的開局（同一開局同時支援我方先手與多人對方先手）
+      findDuplicateOpening(size, board = [], bench = { me: [], enemy: [] }, openings = Store.openings) {
         const cols = 4;
         const rows = size === '4x4' ? 4 : 3;
-        const targetMode = options?.mode === 'multiplayer' ? 'multiplayer' : 'solo';
-        const targetFirst = options?.firstTurn === 'enemy' ? 'enemy' : 'me';
-        const targetHash = Rules.hashBoardState(board, bench, targetFirst, cols, rows);
+        const targetHash = Rules.hashBoardState(board, bench, 'me', cols, rows);
         const list = Array.isArray(openings) ? openings : [];
         for (let idx = 0; idx < list.length; idx++) {
           const op = list[idx];
           if (!op) continue;
-          if (Rules.getOpeningMode(op) !== targetMode) continue;
-          const opFirst = Rules.getOpeningFirstTurn(op);
-          if (opFirst !== targetFirst) continue;
           const opCols = op.cols || 4;
           const opRows = op.rows || (op.size === '4x4' ? 4 : 3);
           if (opCols !== cols || opRows !== rows) continue;
           const opHash = Rules.hashBoardState(
             op.initial?.board || [],
             op.initial?.bench || { me: [], enemy: [] },
-            opFirst,
+            'me',
             opCols,
             opRows
           );
@@ -6402,7 +6430,7 @@
         return v.toLocaleString();
       }
 
-      function computeHistoryHashes(opening, pathSteps) {
+      function computeHistoryHashes(opening, pathSteps, startSide = null) {
         const set = new Set();
         if (!opening) return set;
         const b = (opening.initial?.board || []).map((p) => ({ ...p }));
@@ -6410,7 +6438,9 @@
           me: [...(opening.initial?.bench?.me || [])],
           enemy: [...(opening.initial?.bench?.enemy || [])]
         };
-        let side = Rules.getOpeningFirstTurn(opening);
+        let side = startSide || (typeof Store !== 'undefined' && typeof Store.getActiveFirstTurn === 'function'
+          ? Store.getActiveFirstTurn(opening)
+          : 'me');
         for (let i = 0; i < pathSteps.length; i++) {
           const fp = mainCore.createFastPos(b, bn, side, opening.cols, opening.rows);
           set.add(mainCore.getPosHash(fp));
@@ -8284,6 +8314,7 @@
 
       state: {
         activeMode: 'solo',
+        mpFirstTurn: 'me',
         openingIndex: 0,
         path: [],
         filterSize: 'all',
@@ -8362,13 +8393,39 @@
         });
       },
 
-      // 確保目前選中的開局與 activeMode（單人／多人）一致；若該分區暫無開局則設為 -1
+      isUsingEnemyFirstTree() {
+        return Store.state.activeMode === 'multiplayer' && Store.state.mpFirstTurn === 'enemy';
+      },
+
+      getActiveTree(op) {
+        if (!op) return null;
+        return Store.isUsingEnemyFirstTree() ? (op.enemyFirstTree || null) : (op.tree || null);
+      },
+
+      setActiveTree(op, val) {
+        if (!op) return;
+        if (Store.isUsingEnemyFirstTree()) {
+          if (val) op.enemyFirstTree = val;
+          else delete op.enemyFirstTree;
+        } else {
+          op.tree = val;
+        }
+      },
+
+      getActiveFirstTurn() {
+        return Store.isUsingEnemyFirstTree() ? 'enemy' : 'me';
+      },
+
+      // 確保目前選中的開局與 activeMode（單人／多人）一致（多人區共用全部單人開局＋多人專屬開局）
       syncActiveOpeningForMode() {
         const st = Store.state;
         const mode = st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
         const curOp = Store.openings[st.openingIndex];
-        if (curOp && Rules.getOpeningMode(curOp) === mode) return st.openingIndex;
-        const matchIdx = Store.openings.findIndex((o) => o && Rules.getOpeningMode(o) === mode);
+        const curValid = !!curOp && (mode === 'multiplayer' || Rules.getOpeningMode(curOp) === 'solo');
+        if (curValid) return st.openingIndex;
+        const matchIdx = mode === 'multiplayer'
+          ? (Store.openings.length > 0 ? 0 : -1)
+          : Store.openings.findIndex((o) => o && Rules.getOpeningMode(o) === 'solo');
         st.openingIndex = matchIdx;
         st.path = [];
         st.countedWinInCurrentRun = false;
@@ -8388,6 +8445,7 @@
       setActiveMode(mode, options = {}) {
         const { persist = true, silent = false } = options || {};
         const nextMode = mode === 'multiplayer' ? 'multiplayer' : 'solo';
+        const prevSlot = Store.isUsingEnemyFirstTree() ? 'enemy' : 'me';
         const changed = Store.state.activeMode !== nextMode;
         Store.stopDeepAi();
         Store.state.activeMode = nextMode;
@@ -8397,27 +8455,73 @@
         if (persist) {
           try { localStorage.setItem(Config.ACTIVE_MODE_KEY, nextMode); } catch (_) {}
         }
+        const prevOpIdx = Store.state.openingIndex;
         Store.syncActiveOpeningForMode();
-        if (changed) FastAI.clearPersistentTT();
+        const nextSlot = Store.isUsingEnemyFirstTree() ? 'enemy' : 'me';
+        if (prevSlot !== nextSlot || prevOpIdx !== Store.state.openingIndex) {
+          Store.state.path = [];
+          Store.state.countedWinInCurrentRun = false;
+          Store.state.countedBranchHitsInRun.clear();
+          Store.state.recordMode = false;
+          Store.state.replaceMode = false;
+          Store.state.multiTargetPicker = null;
+          Store.state.navSelectedFrom = null;
+          Store.state.navSelectedDrop = null;
+          Store.state.revealColdForNode = null;
+          Store.state.aiResult = null;
+          Store.state.aiDismissedHash = null;
+          Store.state.pvPreviewIndex = null;
+          FastAI.clearPersistentTT();
+        }
         UI.renderAll();
         if (!silent && changed) {
-          Utils.showToast(nextMode === 'multiplayer' ? '👥 已切換至多人對戰區（支援先／後手，不計入統計）' : '🤖 已切回單人開局區');
+          const turnDesc = Store.state.mpFirstTurn === 'enemy' ? '對方先手（獨立後手樹）' : '我方先手（保留單人路徑）';
+          Utils.showToast(nextMode === 'multiplayer' ? `👥 已切換至多人對戰區・${turnDesc}（不計入統計）` : '🤖 已切回單人開局區');
         }
       },
 
-      // 重建全庫 O(1) 同盤面轉位索引（僅於資料異動或載入時執行）
+      setMpFirstTurn(turn, options = {}) {
+        const { persist = true, silent = false } = options || {};
+        const nextTurn = turn === 'enemy' ? 'enemy' : 'me';
+        const changed = Store.state.mpFirstTurn !== nextTurn;
+        Store.stopDeepAi();
+        Store.state.mpFirstTurn = nextTurn;
+        if (persist) {
+          try { localStorage.setItem(Config.MP_FIRST_TURN_KEY, nextTurn); } catch (_) {}
+        }
+        if (changed && Store.state.activeMode === 'multiplayer') {
+          Store.state.path = [];
+          Store.state.countedWinInCurrentRun = false;
+          Store.state.countedBranchHitsInRun.clear();
+          Store.state.recordMode = false;
+          Store.state.replaceMode = false;
+          Store.state.multiTargetPicker = null;
+          Store.state.navSelectedFrom = null;
+          Store.state.navSelectedDrop = null;
+          Store.state.revealColdForNode = null;
+          Store.state.aiResult = null;
+          Store.state.aiDismissedHash = null;
+          Store.state.pvPreviewIndex = null;
+          FastAI.clearPersistentTT();
+        }
+        UI.renderAll();
+        if (!silent && changed && Store.state.activeMode === 'multiplayer') {
+          Utils.showToast(nextTurn === 'enemy' ? '🟠 已切換為「對方先手」（獨立後手樹，可直接點敵棋跟走）' : '🔵 已切換為「我方先手」（完整保留單人路徑）');
+        }
+      },
+
+      // 重建全庫 O(1) 同盤面轉位索引（同時索引我方先手樹 tree 與多人對方先手樹 enemyFirstTree）
       rebuildTranspositionIndex() {
         const index = new Map();
         Store.openings.forEach((op, opIdx) => {
           const opMode = Rules.getOpeningMode(op);
-          const firstTurn = Rules.getOpeningFirstTurn(op);
-          const b = (op.initial?.board || []).map((p) => ({ ...p }));
-          const bn = {
+          const initB = (op.initial?.board || []).map((p) => ({ ...p }));
+          const initBn = {
             me: [...(op.initial?.bench?.me || [])],
             enemy: [...(op.initial?.bench?.enemy || [])]
           };
 
-          function walk(node, board, bench, side, pathSteps) {
+          function walk(node, board, bench, side, pathSteps, treeSlot) {
             const hash = Rules.hashBoardState(board, bench, side, op.cols, op.rows);
             let bucket = index.get(hash);
             if (!bucket) {
@@ -8432,7 +8536,8 @@
             bucket.push({
               opIdx,
               opMode,
-              opTitle: op.title,
+              treeSlot,
+              opTitle: treeSlot === 'enemy' ? `${op.title}（敵先手）` : op.title,
               path: [...pathSteps],
               plies: pathSteps.length,
               side,
@@ -8449,23 +8554,29 @@
               const nb = board.map((p) => ({ ...p }));
               const nbn = { me: [...bench.me], enemy: [...bench.enemy] };
               Rules.applyMoveToState(nb, nbn, step, op.cols);
-              walk(step.next, nb, nbn, step.side === 'me' ? 'enemy' : 'me', [...pathSteps, step]);
+              walk(step.next, nb, nbn, step.side === 'me' ? 'enemy' : 'me', [...pathSteps, step], treeSlot);
             }
           }
-          walk(op.tree, b, bn, firstTurn, []);
+          walk(op.tree, initB.map((p) => ({ ...p })), { me: [...initBn.me], enemy: [...initBn.enemy] }, 'me', [], 'me');
+          if (op.enemyFirstTree) {
+            walk(op.enemyFirstTree, initB.map((p) => ({ ...p })), { me: [...initBn.me], enemy: [...initBn.enemy] }, 'enemy', [], 'enemy');
+          }
         });
         Store.transpositionIndex = index;
       },
 
-      getNodeAtPath(opIdx, pathSteps) {
+      getNodeAtPath(opIdx, pathSteps, treeSlot = 'me') {
         const op = Store.openings[opIdx];
         if (!op) return null;
-        if (!Array.isArray(pathSteps) || pathSteps.length === 0) return op.tree;
+        if (!Array.isArray(pathSteps) || pathSteps.length === 0) {
+          return treeSlot === 'enemy' ? (op.enemyFirstTree || null) : (op.tree || null);
+        }
         return pathSteps[pathSteps.length - 1]?.next ?? null;
       },
 
       findTranspositions(currentPos) {
-        const curMode = Rules.getOpeningMode(currentPos?.opening);
+        const isMpMode = Store.state.activeMode === 'multiplayer';
+        const curSlot = Store.isUsingEnemyFirstTree() ? 'enemy' : 'me';
         const targetHash = Rules.hashBoardState(
           currentPos.board,
           currentPos.bench,
@@ -8476,9 +8587,12 @@
         const bucket = Store.transpositionIndex.get(targetHash);
         if (!bucket || bucket.length === 0) return [];
         const matches = bucket.filter((entry) => {
-          if ((entry.opMode || 'solo') !== curMode) return false;
+          if (!isMpMode && ((entry.opMode || 'solo') !== 'solo' || (entry.treeSlot || 'me') !== 'me')) {
+            return false;
+          }
           const isSameLocation =
             entry.opIdx === Store.state.openingIndex &&
+            (entry.treeSlot || 'me') === curSlot &&
             entry.path.length === Store.state.path.length &&
             entry.path.every((s, idx) => s === Store.state.path[idx]);
           return !isSameLocation;
@@ -8498,7 +8612,7 @@
       // #9 跨開局轉位一鍵匯入對方後續子樹（深拷貝避免共用參考）
       importTranspositionSubtree(match, mode = 'replace') {
         if (Config.READ_ONLY_MODE || !match) return false;
-        const sourceNode = Store.getNodeAtPath(match.opIdx, match.path);
+        const sourceNode = Store.getNodeAtPath(match.opIdx, match.path, match.treeSlot || 'me');
         const validSource = !!sourceNode && (!TreeUtils.isTerminalNode(sourceNode) || sourceNode.win === 'capture' || sourceNode.win === 'goal');
         if (!validSource) {
           Utils.showToast('該轉位節點尚無可匯入的後續路線', 'warn');
@@ -8617,8 +8731,8 @@
           me: [...(op.initial?.bench?.me || [])],
           enemy: [...(op.initial?.bench?.enemy || [])]
         };
-        let node = op.tree;
-        let turnSide = Rules.getOpeningFirstTurn(op);
+        let node = Store.getActiveTree(op);
+        let turnSide = Store.getActiveFirstTurn();
 
         for (let i = 0; i < Store.state.path.length; i++) {
           const step = Store.state.path[i];
@@ -9154,7 +9268,7 @@
         // 依走法簽章重對目前瀏覽路徑，合併後停留在原步數不中斷對局
         const activeOp = Store.openings[Store.state.openingIndex];
         if (activeOp && prevPath.length > 0) {
-          let curr = activeOp.tree;
+          let curr = Store.getActiveTree(activeOp);
           const remappedPath = [];
           for (const oldStep of prevPath) {
             if (!curr || TreeUtils.isTerminalNode(curr)) break;
@@ -9484,8 +9598,8 @@
         }
 
         if (Store.state.path.length === 0) {
-          const res = mergeIntoTarget(op.tree, newNode);
-          op.tree = res.container;
+          const res = mergeIntoTarget(Store.getActiveTree(op), newNode);
+          Store.setActiveTree(op, res.container);
           return res;
         }
 
@@ -9563,7 +9677,7 @@
           if (termCheck.valid) {
             const op = Store.openings[Store.state.openingIndex];
             if (op) {
-              if (Rules.getOpeningMode(op) === 'multiplayer') {
+              if (Store.state.activeMode === 'multiplayer' || Rules.getOpeningMode(op) === 'multiplayer') {
                 Store.state.countedWinInCurrentRun = true;
                 Utils.showToast('🏆 抵達必勝終局！');
               } else {
@@ -10543,7 +10657,7 @@
           const hash = Rules.hashBoardState(c.board, c.bench, 'me', c.cols, c.rows);
           const op = (c.opId ? Store.openings.find((o) => o && o.id === c.opId) : null) || Store.openings[c.opIdx];
           if (!op) continue;
-          const priorHashes = FastAI.computeHistoryHashes(op, c.path);
+          const priorHashes = FastAI.computeHistoryHashes(op, c.path, 'me');
           let foundPv = null;
           let foundPlies = Infinity;
           let foundWinType = 'capture';
@@ -11088,7 +11202,8 @@
         const st = Store.state;
         const activeMode = st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
         return Store.openings.map((op, idx) => ({ op, idx })).filter(({ op }) => {
-          if (Rules.getOpeningMode(op) !== activeMode) return false;
+          // 單人區僅顯示單人開局；多人區共用全部單人開局＋多人專屬開局
+          if (activeMode === 'solo' && Rules.getOpeningMode(op) !== 'solo') return false;
           if (st.filterSize !== 'all' && op.size !== st.filterSize) return false;
           const meK = (op.initial?.board || []).find((p) => p.side === 'me' && p.type === 'K');
           const enK = (op.initial?.board || []).find((p) => p.side === 'enemy' && p.type === 'K');
@@ -11103,11 +11218,11 @@
         const st = Store.state;
         const activeMode = st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
         const isMultiplayerMode = activeMode === 'multiplayer';
+        const mpTurn = st.mpFirstTurn === 'enemy' ? 'enemy' : 'me';
         const soloOps = Store.openings.filter((op) => Rules.getOpeningMode(op) === 'solo');
-        const mpOps = Store.openings.filter((op) => Rules.getOpeningMode(op) === 'multiplayer');
-        const modeOps = isMultiplayerMode ? mpOps : soloOps;
+        const modeOps = isMultiplayerMode ? Store.openings : soloOps;
 
-        // 同步頂部與左側單人／多人切換按鈕樣式與數量
+        // 同步頂部與左側單人／多人切換按鈕樣式
         const modeSwitchBtn = document.getElementById('modeSwitchBtn');
         const modeSwitchLabel = document.getElementById('modeSwitchLabel');
         if (modeSwitchBtn && modeSwitchLabel) {
@@ -11115,14 +11230,14 @@
             modeSwitchLabel.textContent = '🤖 切單人';
             modeSwitchBtn.className = 'px-2 sm:px-2.5 py-1.5 rounded-xl bg-violet-500/30 hover:bg-violet-500/45 border border-violet-300/70 text-xs font-extrabold text-violet-100 transition flex items-center gap-1 shrink-0 shadow-sm shadow-violet-500/20';
           } else {
-            modeSwitchLabel.textContent = mpOps.length > 0 ? `👥 多人 (${mpOps.length})` : '👥 切多人';
+            modeSwitchLabel.textContent = '👥 切多人';
             modeSwitchBtn.className = 'px-2 sm:px-2.5 py-1.5 rounded-xl bg-violet-950/70 hover:bg-violet-900/70 border border-violet-400/45 text-xs font-extrabold text-violet-200 transition flex items-center gap-1 shrink-0';
           }
         }
         document.querySelectorAll('#sidebarModeSwitchGroup .mode-tab-btn').forEach((btn) => {
           const m = btn.dataset.mode === 'multiplayer' ? 'multiplayer' : 'solo';
           const isAct = m === activeMode;
-          btn.textContent = m === 'multiplayer' ? `👥 多人區 (${mpOps.length})` : `🤖 單人區 (${soloOps.length})`;
+          btn.textContent = m === 'multiplayer' ? '👥 多人區' : `🤖 單人區 (${soloOps.length})`;
           btn.className = `mode-tab-btn py-1.5 rounded-lg text-xs font-extrabold border transition ${
             isAct
               ? (m === 'multiplayer'
@@ -11132,12 +11247,29 @@
           }`;
         });
 
+        // 同步多人模式先／後手切換列
+        const mpTurnBar = document.getElementById('mpFirstTurnBar');
+        if (mpTurnBar) {
+          mpTurnBar.classList.toggle('hidden', !isMultiplayerMode);
+          mpTurnBar.querySelectorAll('.mp-turn-btn').forEach((btn) => {
+            const t = btn.dataset.turn === 'enemy' ? 'enemy' : 'me';
+            const isAct = t === mpTurn;
+            btn.className = `mp-turn-btn py-1.5 rounded-lg text-[11px] font-extrabold border transition ${
+              isAct
+                ? (t === 'enemy'
+                  ? 'bg-orange-500/30 border-orange-400 text-orange-100'
+                  : 'bg-sky-500/30 border-sky-400 text-sky-100')
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+            }`;
+          });
+        }
+
         const totalRoutes = soloOps.reduce((sum, op) => sum + (op.routeCount || 0), 0);
         const totalOngoing = soloOps.reduce((sum, op) => sum + (op.ongoingCount || 0), 0);
         const subEl = document.getElementById('headerSubtitle');
         if (subEl) {
           if (isMultiplayerMode) {
-            subEl.textContent = `${Config.READ_ONLY_MODE ? '唯讀分享版 ' : ''}${Config.APP_VERSION}・👥 多人對戰區（共 ${mpOps.length} 組開局・支援先／後手・不計入統計）`;
+            subEl.textContent = `${Config.READ_ONLY_MODE ? '唯讀分享版 ' : ''}${Config.APP_VERSION}・👥 多人對戰區・${mpTurn === 'enemy' ? '🟠 對方先手（獨立後手樹）' : '🔵 我方先手（保留單人路徑）'}・不計入統計`;
           } else {
             subEl.textContent = Config.READ_ONLY_MODE
               ? `唯讀分享版 ${Config.APP_VERSION}・已同步 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・支援未收錄走法 AI 續算`
@@ -11288,8 +11420,8 @@
         if (sortHint) {
           if (isMultiplayerMode) {
             sortHint.textContent = Config.READ_ONLY_MODE
-              ? '👥 多人對戰區・不計入統計（唯讀）'
-              : '👥 多人對戰區（不計統計・可拖拉或點 ▲▼ 排序）';
+              ? `👥 多人對戰・${mpTurn === 'enemy' ? '對方先手' : '我方先手（含單人路徑）'}（唯讀）`
+              : `👥 多人對戰（不計統計・共用開局）`;
           } else if (Config.READ_ONLY_MODE) {
             sortHint.textContent = isPlaySort
               ? '⭐ 釘選優先・🔥 依實戰次數排序（唯讀）'
@@ -11304,42 +11436,37 @@
         const listEl = document.getElementById('openingList');
         listEl.innerHTML = '';
         if (filtered.length === 0) {
-          if (isMultiplayerMode && mpOps.length === 0) {
-            listEl.innerHTML = `
-              <div class="text-center py-6 px-3 rounded-xl bg-slate-950/60 border border-dashed border-violet-500/40 space-y-2.5">
-                <div class="text-xs font-bold text-violet-200">👥 多人對戰區尚無開局</div>
-                <div class="text-[11px] text-slate-400">可建立「我方先手」或「對方先手」的多人盤面，完全不影響單人區統計</div>
-                ${!Config.READ_ONLY_MODE ? `<button type="button" id="emptyCreateMpBtn" class="px-3 py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-slate-950 text-xs font-black transition">+ 新增多人開局</button>` : ''}
-              </div>
-            `;
-            const cBtn = listEl.querySelector('#emptyCreateMpBtn');
-            if (cBtn) cBtn.onclick = () => Modals.openNewOpeningModal();
-          } else {
-            listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">無符合篩選條件的開局</div>`;
-          }
+          listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">無符合篩選條件的開局</div>`;
           return;
         }
 
         filtered.forEach(({ op, idx }, listPos) => {
           const isActive = idx === st.openingIndex;
-          const isMpOp = Rules.getOpeningMode(op) === 'multiplayer';
-          const firstTurn = Rules.getOpeningFirstTurn(op);
-          const firstTurnPill = firstTurn === 'enemy'
+          const isMpOnlyOp = Rules.getOpeningMode(op) === 'multiplayer';
+          const hideStatsOnCard = isMultiplayerMode || isMpOnlyOp;
+          const activeTurnPill = mpTurn === 'enemy'
             ? `<span class="px-1.5 py-0.5 rounded bg-orange-500/20 border border-orange-400/50 text-orange-200 text-[9px] font-extrabold">🟠 敵先手</span>`
             : `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[9px] font-extrabold">🔵 我先手</span>`;
-          const worstPlies = isMpOp ? Infinity : TreeUtils.getWorstWinPlies(op.tree);
-          const winText = !isMpOp && worstPlies !== Infinity ? `⚔️ 最長 ${Math.ceil(worstPlies / 2)}手勝` : '';
+          const mpRouteHintPill = mpTurn === 'enemy'
+            ? (op.enemyFirstTree
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">✓ 已錄後手</span>`
+              : '')
+            : (op.tree
+              ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[9px] font-bold">📚 含單人路徑</span>`
+              : '');
+          const worstPlies = hideStatsOnCard ? Infinity : TreeUtils.getWorstWinPlies(op.tree);
+          const winText = !hideStatsOnCard && worstPlies !== Infinity ? `⚔️ 最長 ${Math.ceil(worstPlies / 2)}手勝` : '';
           const playCount = Number(op.playCount) || 0;
-          const comp = isMpOp ? null : TreeUtils.getCompletionStats(op.tree);
-          const ongoing = isMpOp ? 0 : (op.ongoingCount ?? comp.ongoingLeaves);
-          const statusPill = isMpOp
+          const comp = hideStatsOnCard ? null : TreeUtils.getCompletionStats(op.tree);
+          const ongoing = hideStatsOnCard ? 0 : (op.ongoingCount ?? comp.ongoingLeaves);
+          const statusPill = hideStatsOnCard
             ? ''
             : !op.tree
               ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold">⚪ 未錄製</span>`
               : ongoing === 0
                 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">✅ 全收尾</span>`
                 : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold">⏳ ${ongoing}未收尾</span>`;
-          const compPct = (!isMpOp && op.tree && comp) ? comp.pct : 0;
+          const compPct = (!hideStatsOnCard && op.tree && comp) ? comp.pct : 0;
           const compBarColor = compPct >= 100 ? 'bg-emerald-400' : compPct >= 60 ? 'bg-sky-400' : 'bg-amber-400';
           const meBenchTxt = (op.initial?.bench?.me || []).map((t) => Utils.getPieceIconHtml(t) || t).join('') || '無';
           const enBenchTxt = (op.initial?.bench?.enemy || []).map((t) => Utils.getPieceIconHtml(t) || t).join('') || '無';
@@ -11363,7 +11490,7 @@
           card.draggable = canEditOp && !isPlaySort && !UI.isMobileViewport();
           card.className = `rounded-xl p-2.5 border transition cursor-pointer flex items-center gap-2 ${
             isActive
-              ? (isMpOp ? 'bg-violet-950/60 border-violet-400 shadow-lg shadow-violet-500/10' : 'bg-sky-950/60 border-sky-400 shadow-lg shadow-sky-500/10')
+              ? (isMultiplayerMode ? 'bg-violet-950/60 border-violet-400 shadow-lg shadow-violet-500/10' : 'bg-sky-950/60 border-sky-400 shadow-lg shadow-sky-500/10')
               : 'bg-slate-950/75 border-slate-800 hover:border-slate-600'
           }`;
           card.innerHTML = `
@@ -11379,8 +11506,7 @@
               <div class="flex items-center gap-1 flex-wrap">
                 ${op.pinned && !canEditOp ? '<span class="text-amber-300 text-[10px]" title="釘選開局">★</span>' : ''}
                 <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-extrabold text-sky-300">${op.size}</span>
-                ${isMpOp ? `<span class="px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/45 text-violet-200 text-[9px] font-extrabold">👥 多人</span>${firstTurnPill}` : `
-                  ${firstTurn === 'enemy' ? firstTurnPill : ''}
+                ${hideStatsOnCard ? `${activeTurnPill}${isMpOnlyOp ? '<span class="px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/45 text-violet-200 text-[9px] font-extrabold">👥 專屬</span>' : ''}${mpRouteHintPill}` : `
                   <span class="text-[10px] font-bold text-emerald-300">${op.routeCount || 0}路線</span>
                   ${winText ? `<span class="text-[10px] font-bold text-amber-300">${winText}</span>` : ''}
                   ${statusPill}
@@ -11389,7 +11515,7 @@
               </div>
               <div class="text-xs font-extrabold text-white truncate">${Utils.escapeHtml(op.title)}</div>
               <div class="text-[10px] text-slate-400 truncate">🔵 備:${meBenchTxt} ・ 🟠 備:${enBenchTxt}</div>
-              ${!isMpOp && comp ? `
+              ${!hideStatsOnCard && comp ? `
                 <div class="flex items-center gap-1.5 pt-0.5" title="收尾完整度：${comp.closedLeaves}/${comp.totalLeaves} (${compPct}%)">
                   <div class="flex-1 h-1 rounded-full bg-slate-800/95 overflow-hidden">
                     <div class="h-full ${compBarColor} transition-all" style="width:${compPct}%"></div>
@@ -11427,7 +11553,10 @@
 
             card.querySelector('.del-op-btn').onclick = (e) => {
               e.stopPropagation();
-              Modals.openConfirmModal('刪除開局確認', `確定要刪除開局「${op.title}」嗎？刪除後可透過 Ctrl+Z 復原。`, () => {
+              const delMsg = isMultiplayerMode && !isMpOnlyOp
+                ? `「${op.title}」為單人與多人共用開局，確定要整個刪除嗎？刪除後可透過 Ctrl+Z 復原（若只要清空本局對方先手路線，請點 ✏️ 編輯設定）。`
+                : `確定要刪除開局「${op.title}」嗎？刪除後可透過 Ctrl+Z 復原。`;
+              Modals.openConfirmModal('刪除開局確認', delMsg, () => {
                 Store.stopDeepAi();
                 Store.pushUndoSnapshot(`刪除開局：${op.title}`);
                 Store.openings.splice(idx, 1);
@@ -11844,18 +11973,17 @@
           wrapperEl.classList.toggle('board-size-4x3', rows < 4);
         }
 
-        const isMpOpening = Rules.getOpeningMode(opening) === 'multiplayer';
-        const opFirstTurn = Rules.getOpeningFirstTurn(opening);
+        const isMpMode = st.activeMode === 'multiplayer';
+        const activeFirstTurn = Store.getActiveFirstTurn();
         document.getElementById('currentSizeBadge').textContent = opening.size;
-        if (modeBadgeEl) modeBadgeEl.classList.toggle('hidden', !isMpOpening);
+        if (modeBadgeEl) modeBadgeEl.classList.toggle('hidden', !isMpMode);
         if (firstTurnBadgeEl) {
-          const showFirstBadge = isMpOpening || opFirstTurn === 'enemy';
-          firstTurnBadgeEl.classList.toggle('hidden', !showFirstBadge);
-          if (showFirstBadge) {
-            firstTurnBadgeEl.textContent = opFirstTurn === 'enemy' ? '🟠 敵先手' : '🔵 我先手';
-            firstTurnBadgeEl.className = opFirstTurn === 'enemy'
-              ? 'px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-400/50 text-orange-200 text-[11px] font-extrabold shrink-0'
-              : 'px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[11px] font-extrabold shrink-0';
+          firstTurnBadgeEl.classList.toggle('hidden', !isMpMode);
+          if (isMpMode) {
+            firstTurnBadgeEl.textContent = activeFirstTurn === 'enemy' ? '🟠 敵先手 ⇄' : '🔵 我先手 ⇄';
+            firstTurnBadgeEl.className = activeFirstTurn === 'enemy'
+              ? 'px-2 py-0.5 rounded-md bg-orange-500/25 hover:bg-orange-500/40 border border-orange-400/60 text-orange-100 text-[11px] font-extrabold shrink-0 transition cursor-pointer'
+              : 'px-2 py-0.5 rounded-md bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/60 text-sky-100 text-[11px] font-extrabold shrink-0 transition cursor-pointer';
           }
         }
         document.getElementById('currentOpeningTitle').textContent = opening.title;
@@ -12960,6 +13088,11 @@
           row.querySelector('.tp-jump-btn').onclick = () => {
             const changedOp = Store.state.openingIndex !== m.opIdx;
             Store.stopDeepAi();
+            if (Store.state.activeMode === 'multiplayer') {
+              const targetSlot = m.treeSlot === 'enemy' ? 'enemy' : 'me';
+              Store.state.mpFirstTurn = targetSlot;
+              try { localStorage.setItem(Config.MP_FIRST_TURN_KEY, targetSlot); } catch (_) {}
+            }
             Store.state.openingIndex = m.opIdx;
             Store.state.path = [...m.path];
             Store.state.countedWinInCurrentRun = false;
@@ -13111,7 +13244,7 @@
         }
 
         const { opening, board, bench, cols, rows, node, turnSide, plies } = pos;
-        const isMpOpening = Rules.getOpeningMode(opening) === 'multiplayer';
+        const isMpOpening = st.activeMode === 'multiplayer' || Rules.getOpeningMode(opening) === 'multiplayer';
         const inSandbox = Store.isInSandbox();
         UI.scheduleFasterMateCheck(pos);
 
@@ -13200,6 +13333,11 @@
               jumpTpBtn.onclick = () => {
                 const changedOp = Store.state.openingIndex !== bestTp.opIdx;
                 Store.stopDeepAi();
+                if (Store.state.activeMode === 'multiplayer') {
+                  const targetSlot = bestTp.treeSlot === 'enemy' ? 'enemy' : 'me';
+                  Store.state.mpFirstTurn = targetSlot;
+                  try { localStorage.setItem(Config.MP_FIRST_TURN_KEY, targetSlot); } catch (_) {}
+                }
                 Store.state.openingIndex = bestTp.opIdx;
                 Store.state.path = [...bestTp.path];
                 Store.state.revealColdForNode = null;
@@ -14037,8 +14175,7 @@
         if (!op) return;
         const curCount = Number(op.playCount) || 0;
         let selectedMode = Rules.getOpeningMode(op);
-        let selectedFirstTurn = Rules.getOpeningFirstTurn(op);
-        const hasMoves = !!op.tree;
+        const hasEnemyFirstTree = !!op.enemyFirstTree;
 
         Modals.openModal(
           '✏️ 編輯開局設定',
@@ -14048,32 +14185,29 @@
                 <label class="block text-xs font-bold text-slate-300 mb-1.5">開局名稱</label>
                 <input id="renameOpeningInput" type="text" value="${Utils.escapeHtml(op.title)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" />
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-xs font-bold text-slate-300 mb-1.5">開局分區</label>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" id="editOpModeSolo" class="py-1.5 rounded-xl text-xs font-extrabold border transition">🤖 單人區</button>
-                    <button type="button" id="editOpModeMp" class="py-1.5 rounded-xl text-xs font-extrabold border transition">👥 多人區</button>
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-300 mb-1.5">先手方${hasMoves ? '（已錄步數鎖定）' : ''}</label>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" id="editOpFirstMe" ${hasMoves ? 'disabled' : ''} class="py-1.5 rounded-xl text-xs font-extrabold border transition ${hasMoves ? 'opacity-50 cursor-not-allowed' : ''}">🔵 我方先手</button>
-                    <button type="button" id="editOpFirstEnemy" ${hasMoves ? 'disabled' : ''} class="py-1.5 rounded-xl text-xs font-extrabold border transition ${hasMoves ? 'opacity-50 cursor-not-allowed' : ''}">🟠 對方先手</button>
-                  </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">開局顯示範圍</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" id="editOpModeSolo" class="py-1.5 rounded-xl text-xs font-extrabold border transition">🤖 單人＋多人共用</button>
+                  <button type="button" id="editOpModeMp" class="py-1.5 rounded-xl text-xs font-extrabold border transition">👥 僅多人區（不計統計）</button>
                 </div>
               </div>
               <div id="editPlayCountWrap">
-                <label class="block text-xs font-bold text-slate-300 mb-1.5">🔥 實戰次數（導航走到必勝終局會自動 +1，也可在此手動調整或歸零）</label>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">🔥 單人實戰次數（僅單人區計次；多人區不計統計）</label>
                 <div class="flex items-center gap-2">
                   <input id="editPlayCountInput" type="number" min="0" value="${curCount}" class="w-32 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-amber-200 font-bold focus:outline-none focus:border-amber-400" />
                   <button type="button" id="resetPlayCountZeroBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">歸零</button>
                 </div>
               </div>
               <div id="editMpNoStatsNote" class="hidden text-[11px] text-violet-200/90 bg-violet-950/40 border border-violet-500/35 rounded-xl px-3 py-2">
-                👥 多人對戰區不計入實戰次數與單人收尾統計。
+                👥 此開局僅顯示於多人對戰區，不計入單人統計與收尾健檢。
               </div>
+              ${hasEnemyFirstTree ? `
+                <div class="p-2.5 rounded-xl bg-orange-950/35 border border-orange-500/35 flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-orange-200 font-bold">🟠 本局已有錄製「多人對方先手」路線（與單人路徑獨立）</span>
+                  <button type="button" id="clearEnemyFirstTreeBtn" class="px-2.5 py-1 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 border border-rose-400/50 text-rose-100 text-[11px] font-bold shrink-0">🧹 清空後手樹</button>
+                </div>
+              ` : ''}
             </div>
           `,
           `
@@ -14085,14 +14219,10 @@
         const syncEditBtns = () => {
           const soloB = document.getElementById('editOpModeSolo');
           const mpB = document.getElementById('editOpModeMp');
-          const fMe = document.getElementById('editOpFirstMe');
-          const fEn = document.getElementById('editOpFirstEnemy');
           const pcWrap = document.getElementById('editPlayCountWrap');
           const mpNote = document.getElementById('editMpNoStatsNote');
           if (soloB) soloB.className = `py-1.5 rounded-xl text-xs font-extrabold border transition ${selectedMode === 'solo' ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}`;
           if (mpB) mpB.className = `py-1.5 rounded-xl text-xs font-extrabold border transition ${selectedMode === 'multiplayer' ? 'bg-violet-500/30 border-violet-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}`;
-          if (fMe) fMe.className = `py-1.5 rounded-xl text-xs font-extrabold border transition ${hasMoves ? 'opacity-50 cursor-not-allowed ' : ''}${selectedFirstTurn === 'me' ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}`;
-          if (fEn) fEn.className = `py-1.5 rounded-xl text-xs font-extrabold border transition ${hasMoves ? 'opacity-50 cursor-not-allowed ' : ''}${selectedFirstTurn === 'enemy' ? 'bg-orange-500/30 border-orange-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}`;
           if (pcWrap) pcWrap.classList.toggle('hidden', selectedMode === 'multiplayer');
           if (mpNote) mpNote.classList.toggle('hidden', selectedMode !== 'multiplayer');
         };
@@ -14100,9 +14230,19 @@
 
         document.getElementById('editOpModeSolo').onclick = () => { selectedMode = 'solo'; syncEditBtns(); };
         document.getElementById('editOpModeMp').onclick = () => { selectedMode = 'multiplayer'; syncEditBtns(); };
-        if (!hasMoves) {
-          document.getElementById('editOpFirstMe').onclick = () => { selectedFirstTurn = 'me'; syncEditBtns(); };
-          document.getElementById('editOpFirstEnemy').onclick = () => { selectedFirstTurn = 'enemy'; syncEditBtns(); };
+        const clearEfBtn = document.getElementById('clearEnemyFirstTreeBtn');
+        if (clearEfBtn) {
+          clearEfBtn.onclick = () => {
+            Store.pushUndoSnapshot(`清空對方先手路線：${op.title}`);
+            delete op.enemyFirstTree;
+            if (Store.state.openingIndex === opIdx && Store.isUsingEnemyFirstTree()) {
+              Store.state.path = [];
+            }
+            Store.saveOpenings(true);
+            Modals.closeModal();
+            UI.renderAll();
+            Utils.showToast('🧹 已清空本局「對方先手」路線（單人路徑完整保留，可按 Ctrl+Z 復原）');
+          };
         }
         document.getElementById('resetPlayCountZeroBtn').onclick = () => {
           document.getElementById('editPlayCountInput').value = '0';
@@ -14115,7 +14255,6 @@
           Store.pushUndoSnapshot(`編輯開局：${op.title}`);
           op.title = val;
           op.mode = selectedMode;
-          if (!hasMoves) op.firstTurn = selectedFirstTurn;
           op.playCount = cnt;
           Store.syncActiveOpeningForMode();
           Store.saveOpenings(true);
@@ -16100,7 +16239,6 @@
         if (Config.READ_ONLY_MODE) return;
         let draftSize = '4x3';
         let draftMode = Store.state.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
-        let draftFirstTurn = 'me';
         let draftBoard = [
           { x: 0, y: 1, side: 'me', type: 'K' },
           { x: 3, y: 1, side: 'enemy', type: 'K' }
@@ -16171,9 +16309,8 @@
           const rows = draftSize === '4x4' ? 4 : 3;
           const cols = 4;
           const counts = Rules.validateOpeningPieceCounts(draftBoard, draftBench);
-          const metaOpts = { mode: draftMode, firstTurn: draftFirstTurn };
-          const dupOpening = Rules.findDuplicateOpening(draftSize, draftBoard, draftBench, Store.openings, metaOpts);
-          const autoTitle = Rules.generateOpeningAutoTitle(draftSize, draftBoard, draftBench, metaOpts);
+          const dupOpening = Rules.findDuplicateOpening(draftSize, draftBoard, draftBench, Store.openings);
+          const autoTitle = Rules.generateOpeningAutoTitle(draftSize, draftBoard, draftBench, { mode: draftMode });
           const titleVal = isManualTitle ? manualTitle : autoTitle;
 
           let gridHtml = '';
@@ -16203,23 +16340,14 @@
           }
 
           Modals.openModal(
-            draftMode === 'multiplayer' ? '➕ 新增多人對戰開局' : '➕ 新增自訂開局',
+            draftMode === 'multiplayer' ? '➕ 新增多人專屬開局' : '➕ 新增自訂開局',
             `
               <div class="space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">開局分區</label>
-                    <div class="grid grid-cols-2 gap-1">
-                      <button type="button" id="newOpModeSolo" class="py-1.5 rounded-lg text-xs font-extrabold border transition ${draftMode === 'solo' ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}">🤖 單人區</button>
-                      <button type="button" id="newOpModeMp" class="py-1.5 rounded-lg text-xs font-extrabold border transition ${draftMode === 'multiplayer' ? 'bg-violet-500/30 border-violet-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}">👥 多人區</button>
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">先手方（誰先走第 1 步）</label>
-                    <div class="grid grid-cols-2 gap-1">
-                      <button type="button" id="newOpFirstMe" class="py-1.5 rounded-lg text-xs font-extrabold border transition ${draftFirstTurn === 'me' ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}">🔵 我方先手</button>
-                      <button type="button" id="newOpFirstEnemy" class="py-1.5 rounded-lg text-xs font-extrabold border transition ${draftFirstTurn === 'enemy' ? 'bg-orange-500/30 border-orange-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}">🟠 對方先手</button>
-                    </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">開局顯示範圍（所有開局在多人區皆可自由切換我方先手／對方先手）</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="newOpModeSolo" class="py-1.5 rounded-lg text-xs font-extrabold border transition ${draftMode === 'solo' ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}">🤖 單人＋多人共用</button>
+                    <button type="button" id="newOpModeMp" class="py-1.5 rounded-lg text-xs font-extrabold border transition ${draftMode === 'multiplayer' ? 'bg-violet-500/30 border-violet-400 text-white' : 'bg-slate-950 border-slate-700 text-slate-400'}">👥 僅多人區（不計統計）</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -16547,9 +16675,10 @@
             jumpDupBtn.onclick = () => {
               Store.stopDeepAi();
               const prevIdx = Store.state.openingIndex;
-              const dupMode = Rules.getOpeningMode(dupOpening.op);
-              Store.state.activeMode = dupMode;
-              try { localStorage.setItem(Config.ACTIVE_MODE_KEY, dupMode); } catch (_) {}
+              if (Rules.getOpeningMode(dupOpening.op) === 'multiplayer' && Store.state.activeMode !== 'multiplayer') {
+                Store.state.activeMode = 'multiplayer';
+                try { localStorage.setItem(Config.ACTIVE_MODE_KEY, 'multiplayer'); } catch (_) {}
+              }
               Store.state.openingIndex = dupOpening.idx;
               Store.state.path = [];
               Store.state.countedWinInCurrentRun = false;
@@ -16563,8 +16692,6 @@
 
           document.getElementById('newOpModeSolo').onclick = () => { draftMode = 'solo'; renderSetupModal(); };
           document.getElementById('newOpModeMp').onclick = () => { draftMode = 'multiplayer'; renderSetupModal(); };
-          document.getElementById('newOpFirstMe').onclick = () => { draftFirstTurn = 'me'; renderSetupModal(); };
-          document.getElementById('newOpFirstEnemy').onclick = () => { draftFirstTurn = 'enemy'; renderSetupModal(); };
 
           const titleInput = document.getElementById('newOpTitleInput');
           if (titleInput) {
@@ -16662,10 +16789,9 @@
           document.getElementById('clrEnBench').onclick = () => { draftBench.enemy = []; renderSetupModal(); };
           document.getElementById('cancelNewOpBtn').onclick = Modals.closeModal;
           document.getElementById('createNewOpBtn').onclick = () => {
-            const metaOpts = { mode: draftMode, firstTurn: draftFirstTurn };
-            const dupCheck = Rules.findDuplicateOpening(draftSize, draftBoard, draftBench, Store.openings, metaOpts);
+            const dupCheck = Rules.findDuplicateOpening(draftSize, draftBoard, draftBench, Store.openings);
             if (dupCheck) {
-              Utils.showToast(`🚫 此分區／先手方的初始盤面與備戰區已存在於「${dupCheck.op.title}」，不可重複建立！`, 'error');
+              Utils.showToast(`🚫 此初始盤面與備戰區已存在於「${dupCheck.op.title}」（同一開局可直接切換先／後手），不可重複建立！`, 'error');
               return;
             }
             const finalCheck = Rules.validateOpeningPieceCounts(draftBoard, draftBench);
@@ -16674,14 +16800,13 @@
               return;
             }
             const rawInput = document.getElementById('newOpTitleInput').value.trim();
-            const title = rawInput || Rules.generateOpeningAutoTitle(draftSize, draftBoard, draftBench, metaOpts);
+            const title = rawInput || Rules.generateOpeningAutoTitle(draftSize, draftBoard, draftBench, { mode: draftMode });
             Store.stopDeepAi();
             Store.pushUndoSnapshot(`新增開局：${title}`);
             const newOp = TreeUtils.normalizeOpening({
               id: `op_${Date.now()}`,
               title,
               mode: draftMode,
-              firstTurn: draftFirstTurn,
               size: draftSize,
               cols: 4,
               rows: draftSize === '4x4' ? 4 : 3,
@@ -16689,8 +16814,10 @@
               tree: null
             });
             Store.openings.unshift(newOp);
-            Store.state.activeMode = draftMode;
-            try { localStorage.setItem(Config.ACTIVE_MODE_KEY, draftMode); } catch (_) {}
+            if (draftMode === 'multiplayer' && Store.state.activeMode !== 'multiplayer') {
+              Store.state.activeMode = 'multiplayer';
+              try { localStorage.setItem(Config.ACTIVE_MODE_KEY, 'multiplayer'); } catch (_) {}
+            }
             Store.state.openingIndex = 0;
             Store.state.path = [];
             Store.state.countedWinInCurrentRun = false;
@@ -16699,9 +16826,7 @@
             Store.saveOpenings(true);
             Modals.closeModal();
             UI.renderAll();
-            const modeTag = draftMode === 'multiplayer' ? '多人' : '單人';
-            const turnTag = draftFirstTurn === 'enemy' ? '對方先手' : '我方先手';
-            Utils.showToast(`✅ 已建立${modeTag}開局（${turnTag}）：「${title}」`);
+            Utils.showToast(`✅ 已建立${draftMode === 'multiplayer' ? '多人專屬' : '共用'}開局：「${title}」`);
           };
         }
         renderSetupModal();
@@ -18088,6 +18213,14 @@
         document.querySelectorAll('#sidebarModeSwitchGroup .mode-tab-btn').forEach((btn) => {
           btn.onclick = () => Store.setActiveMode(btn.dataset.mode === 'multiplayer' ? 'multiplayer' : 'solo');
         });
+        document.querySelectorAll('#mpFirstTurnBar .mp-turn-btn').forEach((btn) => {
+          btn.onclick = () => Store.setMpFirstTurn(btn.dataset.turn === 'enemy' ? 'enemy' : 'me');
+        });
+        bindClick('openingFirstTurnBadge', () => {
+          if (Store.state.activeMode === 'multiplayer') {
+            Store.setMpFirstTurn(Store.state.mpFirstTurn === 'enemy' ? 'me' : 'enemy');
+          }
+        });
 
         if (Config.READ_ONLY_MODE) {
           bindClick('openCloudSyncBtn', () => Store.pullFromCloud(false, { checkConflict: false }));
@@ -18390,6 +18523,7 @@
             st.lastSyncedCloudMeta = Store.loadCloudSyncMeta();
           }
           st.activeMode = localStorage.getItem(Config.ACTIVE_MODE_KEY) === 'multiplayer' ? 'multiplayer' : 'solo';
+          st.mpFirstTurn = localStorage.getItem(Config.MP_FIRST_TURN_KEY) === 'enemy' ? 'enemy' : 'me';
           st.hideZeroHit = localStorage.getItem(Config.HIDE_ZERO_HIT_KEY) !== '0';
           st.openingSortMode = localStorage.getItem(Config.OPENING_SORT_KEY) || 'playCount';
           st.sortBranchesByHit = localStorage.getItem(Config.BRANCH_SORT_KEY) !== '0';
