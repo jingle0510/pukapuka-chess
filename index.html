@@ -367,7 +367,6 @@
     html.offline-css .text-violet-100, html.offline-css .text-violet-200 { color: #ddd6fe; }
     html.offline-css #openingList { max-height: 54vh; overflow-y: auto; }
     html.offline-css #enemyBranchList { max-height: 38vh; overflow-y: auto; }
-    html.offline-css #historyList { max-height: 224px; overflow-y: auto; }
     html.offline-css #arrowOverlay {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; overflow: visible;
     }
@@ -732,15 +731,6 @@
         margin-inline: auto;
       }
 
-      /* #10 橫向滑動步驟軌跡膠囊 */
-      #historyList {
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      #historyList::-webkit-scrollbar {
-        display: none;
-      }
-
       /* #14 敵方分支列手機觸控高度與底部留白 */
       .enemy-branch-row {
         min-height: 44px;
@@ -793,6 +783,128 @@
       main {
         padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !important;
       }
+    }
+
+    /* 手機直屏「釘選棋盤」模式：看下方各路線與終局表預覽箭頭時棋盤恆駐上方，免來回上下滑 */
+    @media (max-width: 639px) {
+      html.mobile-sticky-board #centerColumnSection {
+        position: sticky;
+        top: var(--mobile-hdr-h, 52px);
+        z-index: 28;
+        padding: 0.45rem 0.5rem !important;
+        background: rgba(15, 23, 42, 0.97) !important;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 12px 26px rgba(2, 6, 23, 0.78);
+      }
+      html[data-theme="eyecare"].mobile-sticky-board #centerColumnSection {
+        background: rgba(24, 32, 46, 0.97) !important;
+      }
+      html[data-theme="light"].mobile-sticky-board #centerColumnSection {
+        background: rgba(248, 250, 252, 0.98) !important;
+        box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+      }
+      html.mobile-sticky-board #centerColumnSection > * + * {
+        margin-top: 0.35rem !important;
+      }
+      html.mobile-sticky-board #currentOpeningTitle {
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+      }
+      html.mobile-sticky-board #boardWrapper.board-size-4x3 {
+        max-width: min(100%, 34dvh) !important;
+      }
+      html.mobile-sticky-board #boardWrapper.board-size-4x4 {
+        max-width: min(100%, 30dvh) !important;
+      }
+      html.mobile-sticky-board #chessBoard {
+        gap: 0.25rem !important;
+      }
+      html.mobile-sticky-board #centerColumnSection .board-cell {
+        border-radius: 0.55rem;
+      }
+      html.mobile-sticky-board #centerColumnSection .board-cell .piece-chip {
+        width: 82%;
+        height: 82%;
+      }
+      html.mobile-sticky-board #centerColumnSection .board-cell .piece-icon {
+        font-size: 1.05rem;
+      }
+      html.mobile-sticky-board #centerColumnSection .board-cell .piece-label {
+        font-size: 9px;
+      }
+      html.mobile-sticky-board #enemyBranchList {
+        max-height: none !important;
+      }
+    }
+
+    /* 4×3 棋盤格內直覺手數熱力標記 */
+    .tb-hm-badge {
+      position: absolute;
+      bottom: 3px;
+      left: 3px;
+      z-index: 22;
+      padding: 1px 4px;
+      border-radius: 5px;
+      font-size: 9px;
+      line-height: 1.15;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .tb-hm-win {
+      background: rgba(16, 185, 129, 0.92);
+      color: #022c22;
+      border: 1px solid rgba(167, 243, 208, 0.95);
+    }
+    .tb-hm-win-best {
+      background: #34d399;
+      color: #022c22;
+      border: 1.5px solid #fef08a;
+      box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.55), 0 2px 6px rgba(16, 185, 129, 0.65);
+    }
+    .tb-hm-draw {
+      background: rgba(71, 85, 105, 0.92);
+      color: #f1f5f9;
+      border: 1px solid rgba(148, 163, 184, 0.85);
+    }
+    .tb-hm-loss {
+      background: rgba(225, 29, 72, 0.9);
+      color: #fff1f2;
+      border: 1px solid rgba(253, 164, 175, 0.9);
+    }
+    .tb-hm-loss-best {
+      background: rgba(244, 63, 94, 0.95);
+      color: #fff;
+      border: 1.5px solid #fde047;
+    }
+    .cell-tb-hm-win {
+      border-color: rgba(52, 211, 153, 0.85) !important;
+      background: rgba(16, 185, 129, 0.18) !important;
+    }
+    .cell-tb-hm-win-best {
+      border-color: #34d399 !important;
+      background: rgba(16, 185, 129, 0.28) !important;
+      box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.75);
+    }
+    .cell-tb-hm-draw {
+      border-color: rgba(148, 163, 184, 0.75) !important;
+      background: rgba(100, 116, 139, 0.18) !important;
+    }
+    .cell-tb-hm-loss {
+      border-color: rgba(251, 113, 133, 0.75) !important;
+      background: rgba(225, 29, 72, 0.14) !important;
+    }
+    .tb-row-previewing {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.65);
+    }
+    .branch-row-previewing {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.65);
     }
 
     /* 新開局棋盤拖曳擺放（支援滑鼠＋觸控） */
@@ -980,6 +1092,9 @@
               <button id="openImportModalBtn" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-indigo-950/70 hover:bg-indigo-900/70 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition">
                 📤 匯入 JSON
               </button>
+              <button id="unifyOpeningNamesBtn" type="button" title="將所有開局名稱統一成標準預設命名（保留基礎開局尾綴，撞名自動加 #2）" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900/70 border border-amber-400/50 text-xs font-bold text-amber-200 transition">
+                🏷️ 統一開局命名
+              </button>
               <button id="exportViewerBtn" type="button" title="一鍵產出朋友唯讀觀看版 (viewer.html，免改名可直接覆蓋 GitHub Pages)" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-violet-950/70 hover:bg-violet-900/70 border border-violet-400/50 text-xs font-bold text-violet-200 transition">
                 👀 下載 viewer.html
               </button>
@@ -1111,6 +1226,7 @@
             <button id="openingFirstTurnBadge" type="button" title="點擊切換多人「我方先手（保留單人路徑）」與「對方先手（獨立後手樹）」" class="hidden px-2 py-0.5 rounded-md bg-orange-500/20 hover:bg-orange-500/35 border border-orange-400/50 text-orange-200 text-[11px] font-extrabold shrink-0 transition cursor-pointer">🟠 敵先手 ⇄</button>
             <span id="turnStatusBadge" class="px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/40 text-blue-200 text-[11px] font-extrabold">我方回合</span>
             <span id="moveCounterText" class="text-[11px] sm:text-xs text-slate-400 font-semibold">第 1 手 (0 半步)</span>
+            <button id="mobileStickyBoardBtn" type="button" title="釘選棋盤於手機上方，滑動下方路線與終局表預覽箭頭時免來回上下滑" class="sm:hidden ml-auto px-2 py-0.5 rounded-md bg-sky-500/25 border border-sky-400/60 text-sky-100 text-[10px] font-extrabold transition shrink-0">📌 釘盤：開</button>
           </div>
           <h2 id="currentOpeningTitle" class="text-xs sm:text-sm lg:text-base font-extrabold text-white truncate">請選擇或新增開局</h2>
         </div>
@@ -1304,20 +1420,6 @@
           🔄 重置本局
         </button>
       </div>
-
-      <!-- 已走步數軌跡（手機單行橫向滑動膠囊 / 桌機直向捲動列表） -->
-      <div id="historyCard" class="order-4 bg-slate-900/75 border border-slate-800/90 rounded-2xl p-2.5 sm:p-3.5 space-y-2 shadow-xl">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-xs font-extrabold text-amber-200">📜 已走軌跡 <span class="hidden sm:inline">(點擊回溯)</span></div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span id="historyPliesBadge" class="text-[11px] font-bold text-slate-400">0 半步</span>
-            <button id="copyReportBtn" type="button" title="一鍵複製本局文字戰報（可貼至 LINE / Discord 討論）" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-[10px] font-extrabold text-sky-200 transition">
-              📋 複製戰報
-            </button>
-          </div>
-        </div>
-        <div id="historyList" class="flex flex-nowrap lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible lg:max-h-56 lg:overflow-y-auto pb-0.5 lg:pr-1"></div>
-      </div>
     </section>
   </main>
 
@@ -1402,6 +1504,7 @@
       COORD_RULER_KEY: 'ocean_chess_coord_ruler_v1',
       ACTIVE_MODE_KEY: 'ocean_chess_active_mode_v1',
       MP_FIRST_TURN_KEY: 'ocean_chess_mp_first_turn_v1',
+      MOBILE_STICKY_BOARD_KEY: 'ocean_chess_mobile_sticky_board_v1',
       PINK_DOLPHIN_DATA_URI: 'data:image/png;base64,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',
       VIEWER_GUIDE_SEEN_KEY: 'ocean_chess_viewer_guide_seen_v1',
       THEMES: [
@@ -3093,22 +3196,103 @@
         return op && op.firstTurn === 'enemy' ? 'enemy' : 'me';
       },
 
-      // 依現有命名慣例自動產生開局名稱：[多人_]{規格}_我(x,y)_敵(x,y)[_我備(...)][_敵備(...)]
+      // 偵測標準 4x3 / 4x4 基礎開局（依初始盤面＋空備戰區精確指紋判定，改名後依然準確）
+      isStandard4x3BasicOpening(size, board = [], bench = { me: [], enemy: [] }) {
+        if ((size || '4x3') !== '4x3') return false;
+        if ((bench?.me?.length || 0) > 0 || (bench?.enemy?.length || 0) > 0) return false;
+        if (!Array.isArray(board) || board.length !== 8) return false;
+        const stdBoard = [
+          { x: 0, y: 1, side: 'me', type: 'K' }, { x: 0, y: 2, side: 'me', type: 'W' },
+          { x: 0, y: 0, side: 'me', type: 'D' }, { x: 1, y: 1, side: 'me', type: 'T' },
+          { x: 3, y: 1, side: 'enemy', type: 'K' }, { x: 3, y: 2, side: 'enemy', type: 'D' },
+          { x: 3, y: 0, side: 'enemy', type: 'W' }, { x: 2, y: 1, side: 'enemy', type: 'T' }
+        ];
+        return Rules.hashBoardState(board, { me: [], enemy: [] }, 'me', 4, 3)
+          === Rules.hashBoardState(stdBoard, { me: [], enemy: [] }, 'me', 4, 3);
+      },
+
+      isStandard4x4BasicOpening(size, board = [], bench = { me: [], enemy: [] }) {
+        if (size !== '4x4') return false;
+        if ((bench?.me?.length || 0) > 0 || (bench?.enemy?.length || 0) > 0) return false;
+        if (!Array.isArray(board) || board.length !== 8) return false;
+        const stdBoard = [
+          { x: 0, y: 2, side: 'me', type: 'K' }, { x: 0, y: 3, side: 'me', type: 'W' },
+          { x: 0, y: 1, side: 'me', type: 'D' }, { x: 0, y: 0, side: 'me', type: 'T' },
+          { x: 3, y: 1, side: 'enemy', type: 'K' }, { x: 3, y: 2, side: 'enemy', type: 'D' },
+          { x: 3, y: 0, side: 'enemy', type: 'W' }, { x: 3, y: 3, side: 'enemy', type: 'T' }
+        ];
+        return Rules.hashBoardState(board, { me: [], enemy: [] }, 'me', 4, 4)
+          === Rules.hashBoardState(stdBoard, { me: [], enemy: [] }, 'me', 4, 4);
+      },
+
+      // 啟動預設尋找基礎開局索引（優先 4x3 基礎開局，其次 4x4 基礎開局，最後退回第一筆合法開局）
+      findBasicOpeningIndex(openings = [], options = {}) {
+        const list = Array.isArray(openings) ? openings : [];
+        const mode = options?.mode === 'multiplayer' ? 'multiplayer' : 'solo';
+        const isEligible = (op) => !!op && (mode === 'multiplayer' || Rules.getOpeningMode(op) === 'solo');
+        const idx4x3 = list.findIndex((op) => isEligible(op) && Rules.isStandard4x3BasicOpening(op.size, op.initial?.board, op.initial?.bench));
+        if (idx4x3 >= 0) return idx4x3;
+        const idx4x3Title = list.findIndex((op) => isEligible(op) && op.size === '4x3' && String(op.title || '').includes('基礎開局'));
+        if (idx4x3Title >= 0) return idx4x3Title;
+        const idx4x4 = list.findIndex((op) => isEligible(op) && Rules.isStandard4x4BasicOpening(op.size, op.initial?.board, op.initial?.bench));
+        if (idx4x4 >= 0) return idx4x4;
+        const idx4x4Title = list.findIndex((op) => isEligible(op) && String(op.title || '').includes('基礎開局'));
+        if (idx4x4Title >= 0) return idx4x4Title;
+        return list.findIndex(isEligible);
+      },
+
+      // 依現有命名慣例自動產生開局名稱：[多人_]{規格}_我(x,y)_敵(x,y)[_我備(...)][_敵備(...)][_基礎開局]
       generateOpeningAutoTitle(size, board = [], bench = { me: [], enemy: [] }, options = {}) {
         const mode = options?.mode === 'multiplayer' ? 'multiplayer' : 'solo';
+        const sz = size || '4x3';
         const meK = (board || []).find((p) => p.side === 'me' && p.type === 'K');
         const enK = (board || []).find((p) => p.side === 'enemy' && p.type === 'K');
         const mePos = meK ? `我(${meK.x},${meK.y})` : '我(?)';
         const enPos = enK ? `敵(${enK.x},${enK.y})` : '敵(?)';
         const parts = [];
         if (mode === 'multiplayer') parts.push('多人');
-        parts.push(size || '4x3', mePos, enPos);
+        parts.push(sz, mePos, enPos);
 
         const meBenchNames = (bench?.me || []).map((t) => Config.PIECE_INFO[t]?.name || t).join('');
         const enBenchNames = (bench?.enemy || []).map((t) => Config.PIECE_INFO[t]?.name || t).join('');
         if (meBenchNames) parts.push(`我備(${meBenchNames})`);
         if (enBenchNames) parts.push(`敵備(${enBenchNames})`);
+        if (options?.preserveBasicSuffix !== false && (
+          Rules.isStandard4x3BasicOpening(sz, board, bench) || Rules.isStandard4x4BasicOpening(sz, board, bench)
+        )) {
+          parts.push('基礎開局');
+        }
         return parts.join('_');
+      },
+
+      // 批次產生全部開局的統一預設命名（保留標準基礎開局尾綴，同名稱自動補 _#2、_#3）
+      buildUnifiedOpeningTitles(openings = []) {
+        const list = Array.isArray(openings) ? openings : [];
+        const baseCounts = new Map();
+        const titles = [];
+        const changes = [];
+        list.forEach((op, idx) => {
+          if (!op) {
+            titles.push('');
+            return;
+          }
+          const sz = op.size || ((op.rows || 3) === 4 ? '4x4' : '4x3');
+          const base = Rules.generateOpeningAutoTitle(
+            sz,
+            op.initial?.board || [],
+            op.initial?.bench || { me: [], enemy: [] },
+            { mode: Rules.getOpeningMode(op), preserveBasicSuffix: true }
+          );
+          const cnt = (baseCounts.get(base) || 0) + 1;
+          baseCounts.set(base, cnt);
+          const nextTitle = cnt === 1 ? base : `${base}_#${cnt}`;
+          titles.push(nextTitle);
+          const oldTitle = String(op.title || '');
+          if (oldTitle !== nextTitle) {
+            changes.push({ idx, id: op.id, oldTitle, newTitle: nextTitle });
+          }
+        });
+        return { titles, changes };
       },
 
       // #8 檢查是否已存在完全相同規格＋初始盤面＋雙方備戰區的開局（同一開局同時支援我方先手與多人對方先手）
@@ -8811,6 +8995,9 @@
             const recTagHtml = item.isRecorded
               ? '<span class="px-1 py-0.2 rounded bg-sky-500/25 border border-sky-400/55 text-sky-200 text-[9px] font-black shrink-0">📌原錄</span>'
               : '';
+            const previewBtnHtml = item.mv
+              ? `<button type="button" data-tb-prev="${item.idx}" class="tb-preview-btn w-6 h-6 rounded-md bg-slate-800/90 hover:bg-slate-700 text-[10px] text-slate-300 hover:text-sky-200 flex items-center justify-center shrink-0 transition" title="在棋盤預覽箭頭（手機免滑動）">👁️</button>`
+              : '';
             const recordBtnHtml = (!Config.READ_ONLY_MODE && item.mv && !item.isRecorded)
               ? `<button type="button" data-tb-rec="${item.idx}" class="tb-rec-btn px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/45 text-[9px] font-extrabold text-sky-100 shrink-0 transition" title="將這步直接錄入決策樹">✨錄</button>`
               : '';
@@ -8822,6 +9009,7 @@
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${g.badgeCls}">${badgeTxt}</span>
+                  ${previewBtnHtml}
                   ${recordBtnHtml}
                 </div>
               </div>
@@ -8846,8 +9034,8 @@
         panel.innerHTML = `
           ${headerHtml}
           <div class="px-2.5 py-1.5 rounded-lg border text-xs font-black ${verdictCls}">${verdictTxt}</div>
-          <div class="text-[10px] text-slate-400">點任一步直接於棋盤試走（懸停預覽箭頭${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
-          <div class="space-y-2 max-h-72 overflow-y-auto pr-0.5">${groupsHtml}</div>
+          <div class="text-[10px] text-slate-400">點任一步直接於棋盤試走（點 👁️／懸停預覽箭頭${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
+          <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">${groupsHtml}</div>
           ${hiddenTipHtml}
           ${onePlyNote}
         `;
@@ -8862,28 +9050,63 @@
           };
         }
 
+        const clearPreviewRowRing = () => {
+          panel.querySelectorAll('.tb-move-row.tb-row-previewing').forEach((r) => r.classList.remove('tb-row-previewing'));
+        };
+
         panel.querySelectorAll('.tb-move-row').forEach((row) => {
           const item = moveByIdx.get(Number(row.dataset.tbIdx));
           const color = row.dataset.tbColor || '#34d399';
           if (!item || !item.mv) return;
-          row.onmouseenter = () => {
+          row.onpointerenter = (ev) => {
+            if (ev.pointerType === 'touch') return;
             const curP = Store.computePosition(false);
             if (!curP) return;
             Store.state.hoverPreview = { ...item.mv, color };
             UI.applyHoverOriginHighlight(item.mv.from || null);
             UI.drawBoardArrows(curP);
           };
-          row.onmouseleave = () => {
+          row.onpointerleave = (ev) => {
+            if (ev.pointerType === 'touch') return;
             const curP = Store.computePosition(false);
             Store.state.hoverPreview = null;
             UI.applyHoverOriginHighlight(null);
             if (curP) UI.drawBoardArrows(curP);
           };
           row.onclick = (e) => {
-            if (e.target && e.target.closest('.tb-rec-btn')) return;
+            if (e.target && e.target.closest('.tb-rec-btn, .tb-preview-btn')) return;
+            clearPreviewRowRing();
             Store.state.hoverPreview = null;
             UI.applyHoverOriginHighlight(null);
             Store.commitSandboxMove(item.mv, { skipAutoAi: true });
+          };
+        });
+
+        panel.querySelectorAll('.tb-preview-btn').forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const row = btn.closest('.tb-move-row');
+            const item = moveByIdx.get(Number(btn.dataset.tbPrev));
+            const color = row?.dataset?.tbColor || '#34d399';
+            if (!item || !item.mv) return;
+            const curP = Store.computePosition(false);
+            if (!curP) return;
+            const curPrev = Store.state.hoverPreview;
+            const isSame = curPrev &&
+              curPrev.action === item.mv.action &&
+              curPrev.piece === item.mv.piece &&
+              JSON.stringify(curPrev.from || null) === JSON.stringify(item.mv.from || null) &&
+              JSON.stringify(curPrev.to || null) === JSON.stringify(item.mv.to || null);
+            clearPreviewRowRing();
+            if (isSame) {
+              Store.state.hoverPreview = null;
+              UI.applyHoverOriginHighlight(null);
+            } else {
+              Store.state.hoverPreview = { ...item.mv, color };
+              UI.applyHoverOriginHighlight(item.mv.from || null);
+              if (row) row.classList.add('tb-row-previewing');
+            }
+            UI.drawBoardArrows(curP);
           };
         });
 
@@ -8892,11 +9115,64 @@
             e.stopPropagation();
             const item = moveByIdx.get(Number(btn.dataset.tbRec));
             if (!item || !item.mv) return;
+            clearPreviewRowRing();
             Store.state.hoverPreview = null;
             UI.applyHoverOriginHighlight(null);
             Store.commitRecordedMove(item.mv);
           };
         });
+
+        if (typeof UI !== 'undefined' && typeof UI.refreshBoardTbHeatmap === 'function') {
+          UI.refreshBoardTbHeatmap();
+        }
+      }
+
+      // #2 取得當前 4×3 盤面已快取的終局表每步勝敗與手數資料（供棋盤格內手數熱力標記即時疊加）
+      function getCachedHeatmapData(posInfo) {
+        if (!posInfo || posInfo.cols !== 4 || posInfo.rows !== 3) return null;
+        const conv = stateToDobutsuPos(posInfo.board, posInfo.bench, posInfo.turnSide, 4, 3);
+        if (!conv.ok) return null;
+        const data = cache.get(conv.pos);
+        if (!data || !Array.isArray(data.moves)) return null;
+
+        const recordedSigs = new Set();
+        if (!Store.isInSandbox() && posInfo.node && !TreeUtils.isTerminalNode(posInfo.node)) {
+          const recList = Array.isArray(posInfo.node) ? posInfo.node : [posInfo.node];
+          for (const s of recList) {
+            if (!s || TreeUtils.isTerminalNode(s) || TreeUtils.isPassStep(s)) continue;
+            const sig = Rules.moveSignature(s);
+            if (sig) recordedSigs.add(sig);
+          }
+        }
+
+        const moves = [];
+        let minWinDtm = Infinity;
+        let maxLossDtm = -1;
+        for (const m of data.moves) {
+          const mv = parseDobutsuMoveToPuka(m.move, posInfo.board, posInfo.turnSide);
+          if (!mv) continue;
+          const stepObj = Rules.formatMoveToStep(posInfo.turnSide, mv);
+          const sig = stepObj ? Rules.moveSignature(stepObj) : '';
+          const dtm = Number(m.dtm) || 0;
+          if (m.result === 'win' && dtm < minWinDtm) minWinDtm = dtm;
+          if (m.result === 'loss' && dtm > maxLossDtm) maxLossDtm = dtm;
+          moves.push({
+            mv,
+            result: m.result,
+            dtm,
+            isTerminal: !m.to,
+            isRecorded: Boolean(sig && recordedSigs.has(sig)),
+            label: stepObj ? stepObj.label : m.move
+          });
+        }
+        return {
+          posStr: conv.pos,
+          turnSide: posInfo.turnSide,
+          value: data.value || {},
+          moves,
+          minWinDtm,
+          maxLossDtm
+        };
       }
 
       function bindHeaderEvents(panel, posStr) {
@@ -9027,6 +9303,8 @@
       return {
         stateToDobutsuPos,
         parseDobutsuMoveToPuka,
+        queryPosition: queryApi,
+        getCachedHeatmapData,
         openAndQuery,
         openEmbedModal,
         refreshForCurrentPos,
@@ -9052,6 +9330,8 @@
         activeMode: 'solo',
         mpFirstTurn: 'me',
         openingIndex: 0,
+        userHasPickedOpening: false,
+        mobileStickyBoard: true,
         path: [],
         filterSize: 'all',
         filterMeKing: null,
@@ -9686,6 +9966,36 @@
         }
       },
 
+      // 手機直屏釘選棋盤開關（預設開啟，避免看路線／終局表預覽箭頭時來回上下滑）
+      syncMobileStickyOffset() {
+        const hdr = document.querySelector('header');
+        const h = hdr ? Math.max(44, Math.ceil(hdr.getBoundingClientRect().height)) : 52;
+        document.documentElement.style.setProperty('--mobile-hdr-h', `${h}px`);
+      },
+
+      applyMobileStickyBoard(enabled, persist = true) {
+        const on = !!enabled;
+        Store.state.mobileStickyBoard = on;
+        document.documentElement.classList.toggle('mobile-sticky-board', on);
+        Store.syncMobileStickyOffset();
+        const btn = document.getElementById('mobileStickyBoardBtn');
+        if (btn) {
+          btn.textContent = on ? '📌 釘盤：開' : '📌 釘盤：關';
+          btn.className = on
+            ? 'sm:hidden ml-auto px-2 py-0.5 rounded-md bg-sky-500/25 border border-sky-400/60 text-sky-100 text-[10px] font-extrabold transition shrink-0'
+            : 'sm:hidden ml-auto px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-400 text-[10px] font-extrabold transition shrink-0';
+        }
+        if (persist) {
+          try { localStorage.setItem(Config.MOBILE_STICKY_BOARD_KEY, on ? '1' : '0'); } catch (_) {}
+        }
+        if (typeof UI !== 'undefined' && typeof UI.drawBoardArrows === 'function') {
+          requestAnimationFrame(() => {
+            const p = Store.computePosition(false);
+            if (p) UI.drawBoardArrows(p);
+          });
+        }
+      },
+
       // #14 一鍵連續跳轉至下一個未收尾節點（涵蓋我方待收尾、敵方待補應手、空分支與漏標終局，與計數 100% 對齊）
       jumpToNextUnfinishedNode() {
         if (Config.READ_ONLY_MODE) return false;
@@ -9994,7 +10304,10 @@
         const remoteNorm = cloudNormHash || Utils.fnv1aHash(JSON.stringify(normalizedCloud));
 
         Store.openings = merged;
-        if (currOpeningId) {
+        if (!Store.state.userHasPickedOpening && prevPath.length === 0) {
+          const basicIdx = Rules.findBasicOpeningIndex(merged, { mode: Store.state.activeMode });
+          Store.state.openingIndex = basicIdx >= 0 ? basicIdx : Math.min(Store.state.openingIndex, Math.max(0, merged.length - 1));
+        } else if (currOpeningId) {
           const foundIdx = merged.findIndex((o) => o.id === currOpeningId);
           Store.state.openingIndex = foundIdx >= 0 ? foundIdx : Math.min(Store.state.openingIndex, Math.max(0, merged.length - 1));
         } else {
@@ -10078,6 +10391,7 @@
         clearTimeout(Store.cloudPushTimer);
         Store.cloudPushTimer = null;
         const prevOpenings = Store.openings;
+        const prevOpeningId = prevOpenings[Store.state.openingIndex]?.id || null;
         const nextHash = cloudHash || Utils.fnv1aHash(JSON.stringify(normalizedCloud));
         if (!Config.READ_ONLY_MODE && Array.isArray(prevOpenings) && prevOpenings.length > 0) {
           const prevHash = Utils.fnv1aHash(JSON.stringify(prevOpenings));
@@ -10086,7 +10400,15 @@
           }
         }
         Store.openings = normalizedCloud;
-        Store.state.openingIndex = Math.min(Store.state.openingIndex, Math.max(0, Store.openings.length - 1));
+        if (!Store.state.userHasPickedOpening && (Store.state.path || []).length === 0) {
+          const basicIdx = Rules.findBasicOpeningIndex(Store.openings, { mode: Store.state.activeMode });
+          Store.state.openingIndex = basicIdx >= 0 ? basicIdx : Math.min(Store.state.openingIndex, Math.max(0, Store.openings.length - 1));
+        } else if (prevOpeningId) {
+          const foundIdx = Store.openings.findIndex((o) => o && o.id === prevOpeningId);
+          Store.state.openingIndex = foundIdx >= 0 ? foundIdx : Math.min(Store.state.openingIndex, Math.max(0, Store.openings.length - 1));
+        } else {
+          Store.state.openingIndex = Math.min(Store.state.openingIndex, Math.max(0, Store.openings.length - 1));
+        }
         Store.state.path = [];
         Store.state.countedWinInCurrentRun = false;
         Store.state.countedBranchHitsInRun.clear();
@@ -11703,6 +12025,7 @@
         const changedOpening = st.openingIndex !== idx;
         Store.stopDeepAi();
         st.openingIndex = idx;
+        st.userHasPickedOpening = true;
         st.path = [];
         st.countedWinInCurrentRun = false;
         st.countedBranchHitsInRun.clear();
@@ -12551,6 +12874,91 @@
         });
       },
 
+      // #2 依目前選取棋子／備戰子，計算 4×3 棋盤各合法目標格的終局表手數熱力標記（空手回傳空 Map 保持棋盤乾淨）
+      getTbHeatmapMapForSelection(pos) {
+        const out = new Map();
+        if (!pos || pos.cols !== 4 || pos.rows !== 3 || typeof DobutsuTablebase === 'undefined') return out;
+        const st = Store.state;
+        const interactiveBoard = st.recordMode || Store.isSandboxInteractive(pos);
+        const selFrom = interactiveBoard ? st.recordSelectedFrom : st.navSelectedFrom;
+        const selDrop = interactiveBoard ? st.recordSelectedDrop : st.navSelectedDrop;
+        if (!selFrom && !selDrop) return out;
+
+        const tb = DobutsuTablebase.getCachedHeatmapData(pos);
+        if (!tb || !Array.isArray(tb.moves) || tb.moves.length === 0) return out;
+
+        const isMeTurn = tb.turnSide === 'me';
+        for (const item of tb.moves) {
+          const mv = item.mv;
+          if (!mv || !Array.isArray(mv.to)) continue;
+          let matched = false;
+          if (selDrop) {
+            matched = mv.action === 'drop' && mv.piece === selDrop;
+          } else if (selFrom) {
+            matched = mv.action === 'move' && Array.isArray(mv.from)
+              && mv.from[0] === selFrom[0] && mv.from[1] === selFrom[1];
+          }
+          if (!matched) continue;
+
+          // 統一轉成「我方視角」：我勝＝綠(+Np)、和局＝灰(0)、我敗＝紅(-Np)
+          const meWins = isMeTurn ? item.result === 'win' : item.result === 'loss';
+          const isDraw = item.result === 'draw';
+          const isBestForMover = (item.result === 'win' && item.dtm === tb.minWinDtm)
+            || (item.result === 'loss' && tb.minWinDtm === Infinity && item.dtm === tb.maxLossDtm);
+
+          let text = '0';
+          let badgeCls = 'tb-hm-draw';
+          let cellCls = 'cell-tb-hm-draw';
+          let desc = '雙方最佳和局';
+          if (meWins) {
+            text = (item.isTerminal && isMeTurn) ? '⚡勝' : `+${item.dtm}p`;
+            const isFastestMeWin = isMeTurn && item.dtm === tb.minWinDtm;
+            badgeCls = isFastestMeWin ? 'tb-hm-win-best' : 'tb-hm-win';
+            cellCls = isFastestMeWin ? 'cell-tb-hm-win-best' : 'cell-tb-hm-win';
+            desc = isMeTurn
+              ? `我方必勝（${item.dtm} ply・${Math.max(1, Math.ceil(item.dtm / 2))} 手勝${isFastestMeWin ? '・最快殺' : ''}）`
+              : `敵走此步我方必勝（${item.dtm} ply・敵最長撐 ${Math.max(1, Math.floor(item.dtm / 2))} 手）`;
+          } else if (!isDraw) {
+            text = `-${item.dtm}p`;
+            const isLongestResist = isMeTurn && isBestForMover;
+            badgeCls = isLongestResist ? 'tb-hm-loss-best' : 'tb-hm-loss';
+            cellCls = 'cell-tb-hm-loss';
+            desc = isMeTurn
+              ? `我方必敗（最長抵抗 ${item.dtm} ply${isLongestResist ? '・最佳抵抗' : ''}）`
+              : `敵方必勝（敵 ${item.dtm} ply・${Math.max(1, Math.ceil(item.dtm / 2))} 手勝）`;
+          }
+          const key = `${mv.to[0]},${mv.to[1]}`;
+          out.set(key, {
+            text,
+            badgeCls,
+            cellCls,
+            isRecorded: !!item.isRecorded,
+            title: `${item.label}：${desc}${item.isRecorded ? '（原棋譜已錄）' : ''}`
+          });
+        }
+        return out;
+      },
+
+      // #2 即時刷新棋盤格內的 4×3 手數熱力標記（不重建 DOM，終局表非同步回傳後亦會自動補上）
+      refreshBoardTbHeatmap() {
+        const pos = Store.computePosition(false);
+        const hmMap = pos ? UI.getTbHeatmapMapForSelection(pos) : new Map();
+        document.querySelectorAll('#chessBoard .board-cell').forEach((cell) => {
+          cell.classList.remove('cell-tb-hm-win', 'cell-tb-hm-win-best', 'cell-tb-hm-draw', 'cell-tb-hm-loss');
+          const oldHm = cell.querySelector('.tb-hm-badge');
+          if (oldHm) oldHm.remove();
+          const key = `${cell.dataset.x},${cell.dataset.y}`;
+          const hm = hmMap.get(key);
+          if (!hm) return;
+          cell.classList.add(hm.cellCls);
+          if (hm.title) cell.title = hm.title;
+          const badge = document.createElement('span');
+          badge.className = `tb-hm-badge ${hm.badgeCls}`;
+          badge.innerHTML = `${hm.isRecorded ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-300 ring-1 ring-slate-950/60"></span>' : ''}<span>${hm.text}</span>`;
+          cell.appendChild(badge);
+        });
+      },
+
       // 局部更新錄製模式的選取起點與合法落點樣式（含 #13 即時防手滑送頭／必勝標記，不重建整個棋盤 DOM）
       updateRecordSelectionUI(pos) {
         if (!pos) return;
@@ -12582,6 +12990,8 @@
             cell.appendChild(badge);
           }
         });
+
+        UI.refreshBoardTbHeatmap();
 
         const isInteractiveBench = st.recordMode || Store.isSandboxInteractive(pos);
         document.querySelectorAll('#meBenchZone button[data-bench-type], #enemyBenchZone button[data-bench-type]').forEach((btn) => {
@@ -12763,7 +13173,9 @@
 
         const isAlreadyWon = !pvPreviewActive && TreeUtils.isTerminalNode(node) && (node.win === 'capture' || node.win === 'goal');
         const canDirectEnemyNav = !pvPreviewActive && !interactiveBoard && !isAlreadyWon && turnSide === 'enemy';
-        if (!canDirectEnemyNav && (st.navSelectedFrom || st.navSelectedDrop)) {
+        const canDirectMeTbNav = !pvPreviewActive && !interactiveBoard && !isAlreadyWon && turnSide === 'me' && cols === 4 && rows === 3;
+        const canAnyDirectNav = canDirectEnemyNav || canDirectMeTbNav;
+        if (!canAnyDirectNav && (st.navSelectedFrom || st.navSelectedDrop)) {
           st.navSelectedFrom = null;
           st.navSelectedDrop = null;
         }
@@ -12776,7 +13188,7 @@
             return;
           }
           const canRecordDrop = interactiveBoard && turnSide === side;
-          const canDirectDrop = canDirectEnemyNav && side === 'enemy';
+          const canDirectDrop = (canDirectEnemyNav && side === 'enemy') || (canDirectMeTbNav && side === 'me');
           const canDrop = canRecordDrop || canDirectDrop;
           list.forEach((type) => {
             const isSelected = (canRecordDrop && st.recordSelectedDrop === type) || (canDirectDrop && st.navSelectedDrop === type);
@@ -12799,7 +13211,9 @@
                 UI.updateRecordSelectionUI(pos);
               };
             } else if (canDirectDrop) {
-              btn.title = '點選敵方備戰子再點空格，可直接跟走空降（命中已錄分支，或免切錄製直接補錄／試走）';
+              btn.title = side === 'me'
+                ? '點選我方備戰子，直接在棋盤各空格顯示 4×3 終局表手數熱力標記'
+                : '點選敵方備戰子再點空格，可直接跟走空降（命中已錄分支，或免切錄製直接補錄／試走）';
               btn.onclick = () => {
                 st.navSelectedFrom = null;
                 st.navSelectedDrop = st.navSelectedDrop === type ? null : type;
@@ -12831,9 +13245,11 @@
           singleEnemyOriginKey = `${enemyBranchList[0].move.from[0]},${enemyBranchList[0].move.from[1]}`;
         }
 
-        // #8 實戰免切錄製：若於敵方回合點選敵棋或敵備戰子，計算合法落點並區分「已收錄分支」與「未收錄新走法」
+        // #8 實戰免切錄製（敵方回合）＋ #2 4×3 我方回合直接點棋顯示終局表手數熱力標記
         const navEnemyTargets = new Map();
         const hasDirectNavSelection = canDirectEnemyNav && (!!st.navSelectedFrom || !!st.navSelectedDrop);
+        const navMeTargets = new Map();
+        const hasDirectMeNavSelection = canDirectMeTbNav && (!!st.navSelectedFrom || !!st.navSelectedDrop);
         if (hasDirectNavSelection) {
           if (st.navSelectedDrop) {
             for (let ty = 0; ty < rows; ty++) {
@@ -12859,6 +13275,36 @@
                 Array.isArray(b.move.to) && b.move.to[0] === tx && b.move.to[1] === ty
               );
               navEnemyTargets.set(`${tx},${ty}`, { recorded: !!match, branch: match || null, legal: lm });
+            }
+          }
+        } else if (hasDirectMeNavSelection) {
+          if (st.navSelectedDrop) {
+            for (let ty = 0; ty < rows; ty++) {
+              for (let tx = 0; tx < cols; tx++) {
+                if (Rules.getPieceAt(board, tx, ty)) continue;
+                const isRec = Boolean(
+                  meStep?.move?.action === 'drop' && meStep.move.piece === st.navSelectedDrop &&
+                  Array.isArray(meStep.move.to) && meStep.move.to[0] === tx && meStep.move.to[1] === ty
+                );
+                navMeTargets.set(`${tx},${ty}`, {
+                  recorded: isRec,
+                  legal: { side: 'me', action: 'drop', piece: st.navSelectedDrop, to: [tx, ty], capture: null, promote: false }
+                });
+              }
+            }
+          } else if (st.navSelectedFrom) {
+            const [fx, fy] = st.navSelectedFrom;
+            const legalMoves = Rules.getLegalBoardMoves(board, 'me', cols, rows).filter(
+              (m) => m.from[0] === fx && m.from[1] === fy
+            );
+            for (const lm of legalMoves) {
+              const [tx, ty] = lm.to;
+              const isRec = Boolean(
+                meStep?.move?.action === 'move' &&
+                Array.isArray(meStep.move.from) && meStep.move.from[0] === fx && meStep.move.from[1] === fy &&
+                Array.isArray(meStep.move.to) && meStep.move.to[0] === tx && meStep.move.to[1] === ty
+              );
+              navMeTargets.set(`${tx},${ty}`, { recorded: isRec, legal: lm });
             }
           }
         }
@@ -12958,10 +13404,26 @@
                   badgeHtml = `<span class="absolute bottom-1.5 right-1.5 z-20 px-1.5 h-[18px] rounded-md bg-cyan-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">${Config.READ_ONLY_MODE ? '🧪試走' : '+新錄'}</span>`;
                 }
               }
+            } else if (hasDirectMeNavSelection) {
+              if (st.navSelectedFrom && st.navSelectedFrom[0] === x && st.navSelectedFrom[1] === y) {
+                extraClass += ' cell-selected cursor-pointer';
+              } else if (piece && piece.side === 'me') {
+                extraClass += ' cursor-pointer';
+              }
+              const meNavInfo = navMeTargets.get(key);
+              if (meNavInfo) {
+                extraClass += meNavInfo.recorded ? ' cell-target-me cursor-pointer' : ' cell-legal cursor-pointer';
+                cell.title = meNavInfo.recorded
+                  ? '已錄正解步：點擊直接執行'
+                  : '4×3 試走格：點擊於棋盤沙盒試走並跟隨終局表';
+              }
             } else {
               if (canDirectEnemyNav && piece && piece.side === 'enemy') {
                 extraClass += ' cursor-pointer';
                 cell.title = '點選此敵棋可直接跟走（命中已錄分支，或免切錄製直接補錄／試走未收錄步法）';
+              } else if (canDirectMeTbNav && piece && piece.side === 'me') {
+                extraClass += ' cursor-pointer';
+                cell.title = '點選此藍棋可直接於合法格顯示 4×3 終局表手數熱力標記';
               }
               if (meStep && meStep.move) {
                 if (meStep.move.from && meStep.move.from[0] === x && meStep.move.from[1] === y) extraClass += ' cell-origin-me';
@@ -13099,6 +13561,7 @@
         }
 
         UI.renderBoardQuickActionBar(pos);
+        UI.refreshBoardTbHeatmap();
         if (typeof DobutsuTablebase !== 'undefined') DobutsuTablebase.onBoardPositionChanged(pos);
         requestAnimationFrame(() => UI.drawBoardArrows(pos));
       },
@@ -13397,6 +13860,83 @@
             st.navSelectedFrom = [x, y];
             st.navSelectedDrop = null;
             st.multiTargetPicker = null;
+            UI.renderCenterPanel();
+            return;
+          }
+        }
+
+        // #2 4×3 我方回合直接點藍棋／藍備戰子顯示終局表手數熱力標記（點高亮目標格直接執行或沙盒試走）
+        if (turnSide === 'me' && !isTerminalWin && cols === 4 && rows === 3) {
+          const meStep = node && !Array.isArray(node) && !TreeUtils.isTerminalNode(node) && node.side === 'me' ? node : null;
+          const clickedPiece = Rules.getPieceAt(board, x, y);
+
+          if (st.navSelectedDrop) {
+            if (!clickedPiece) {
+              const dropType = st.navSelectedDrop;
+              st.navSelectedDrop = null;
+              const isRec = Boolean(
+                meStep?.move?.action === 'drop' && meStep.move.piece === dropType &&
+                Array.isArray(meStep.move.to) && meStep.move.to[0] === x && meStep.move.to[1] === y
+              );
+              if (isRec) {
+                Store.executeStep(meStep);
+              } else {
+                Store.commitSandboxMove({
+                  side: 'me', action: 'drop', piece: dropType, to: [x, y], capture: null, promote: false
+                }, { skipAutoAi: true });
+              }
+              return;
+            }
+            if (clickedPiece.side === 'me') {
+              st.navSelectedDrop = null;
+              st.navSelectedFrom = [x, y];
+              UI.renderCenterPanel();
+              return;
+            }
+            st.navSelectedDrop = null;
+            UI.renderCenterPanel();
+            return;
+          }
+
+          if (st.navSelectedFrom) {
+            const [fx, fy] = st.navSelectedFrom;
+            if (fx === x && fy === y) {
+              st.navSelectedFrom = null;
+              UI.renderCenterPanel();
+              return;
+            }
+            const legal = Rules.getLegalBoardMoves(board, 'me', cols, rows).find(
+              (m) => m.from[0] === fx && m.from[1] === fy && m.to[0] === x && m.to[1] === y
+            );
+            if (legal) {
+              st.navSelectedFrom = null;
+              const isRec = Boolean(
+                meStep?.move?.action === 'move' &&
+                Array.isArray(meStep.move.from) && meStep.move.from[0] === fx && meStep.move.from[1] === fy &&
+                Array.isArray(meStep.move.to) && meStep.move.to[0] === x && meStep.move.to[1] === y
+              );
+              if (isRec) Store.executeStep(meStep);
+              else Store.commitSandboxMove(legal, { skipAutoAi: true });
+              return;
+            }
+            if (clickedPiece && clickedPiece.side === 'me') {
+              st.navSelectedFrom = [x, y];
+              UI.renderCenterPanel();
+              return;
+            }
+            st.navSelectedFrom = null;
+            UI.renderCenterPanel();
+            return;
+          }
+
+          // 未選棋時：若直接點我方正解的目標格仍照舊一鍵推進；若點其他我方棋子則開啟格內熱力標記
+          if (meStep && meStep.move?.to && meStep.move.to[0] === x && meStep.move.to[1] === y) {
+            Store.executeStep(meStep);
+            return;
+          }
+          if (clickedPiece && clickedPiece.side === 'me') {
+            st.navSelectedFrom = [x, y];
+            st.navSelectedDrop = null;
             UI.renderCenterPanel();
             return;
           }
@@ -13956,8 +14496,6 @@
         const pos = Store.computePosition(true);
         const st = Store.state;
         const actionEl = document.getElementById('rightActionPanel');
-        const histEl = document.getElementById('historyList');
-        const histBadge = document.getElementById('historyPliesBadge');
 
         // 未收尾／試走節點輪到我方時：自動 0ms 秒查必勝攻略快取（免手動重算！）
         if (pos && !st.aiRunning && !st.aiResult && pos.turnSide === 'me') {
@@ -13986,8 +14524,6 @@
               ? (Config.READ_ONLY_MODE ? '👥 多人對戰區目前沒有盤面' : '👥 多人對戰區尚無盤面，請點「+ 新增多人開局」建立')
               : (Config.READ_ONLY_MODE ? '正在載入雲端最新棋譜...' : '請先建立或匯入開局資料')
           }</div>`;
-          histEl.innerHTML = '';
-          if (histBadge) histBadge.textContent = '0 半步';
           return;
         }
 
@@ -14436,12 +14972,14 @@
                   st.hoverPreview.piece === b.move.piece &&
                   JSON.stringify(st.hoverPreview.from) === JSON.stringify(b.move.from) &&
                   JSON.stringify(st.hoverPreview.to) === JSON.stringify(b.move.to);
+                listEl.querySelectorAll('.enemy-branch-row.branch-row-previewing').forEach((r) => r.classList.remove('branch-row-previewing'));
                 if (isSame) {
                   st.hoverPreview = null;
                   UI.applyHoverOriginHighlight(null);
                 } else {
                   st.hoverPreview = { ...b.move, side: b.side, color: isEsc ? '#facc15' : '#fb923c' };
                   UI.applyHoverOriginHighlight(b.move.from);
+                  row.classList.add('branch-row-previewing');
                 }
                 UI.drawBoardArrows(pos);
               };
@@ -14543,42 +15081,22 @@
           if (addBranchBtn) addBranchBtn.onclick = () => Store.enterRecordMode(false);
         }
 
-        if (histBadge) histBadge.textContent = `${st.path.length} 半步`;
-        histEl.innerHTML = '';
-        if (st.path.length === 0) {
-          histEl.innerHTML = `<div class="w-full text-center py-2 lg:py-3 text-xs text-slate-500">尚在開局初始盤面</div>`;
-        } else {
-          st.path.forEach((step, idx) => {
-            const isMe = step.side === 'me';
-            const isSb = !!step._sandbox;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = `shrink-0 lg:shrink lg:w-full text-left px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 whitespace-nowrap lg:whitespace-normal transition ${
-              isSb
-                ? 'bg-violet-950/45 hover:bg-violet-900/55 border-violet-500/40 text-violet-100'
-                : isMe
-                  ? 'bg-sky-950/40 hover:bg-sky-900/50 border-sky-500/30 text-sky-100'
-                  : 'bg-orange-950/35 hover:bg-orange-900/45 border-orange-500/30 text-orange-100'
-            }`;
-            btn.innerHTML = `
-              <span class="flex items-center gap-1.5 min-w-0">
-                ${isSb ? '<span class="px-1 py-0.2 rounded bg-violet-500/30 border border-violet-400/50 text-violet-200 text-[9px] font-black shrink-0">🧪試走</span>' : ''}
-                <span class="lg:truncate">${idx + 1}. ${Utils.escapeHtml(step.label || step.move?.text || '')}</span>
-              </span>
-              <span class="hidden lg:inline text-[10px] text-slate-400 shrink-0">回溯</span>
-            `;
-            btn.onclick = () => {
-              Store.stopDeepAi();
-              st.path = st.path.slice(0, idx + 1);
-              st.recordMode = false;
-              st.replaceMode = false;
-              st.multiTargetPicker = null;
-              st.revealColdForNode = null;
-              UI.renderAll();
-            };
-            histEl.appendChild(btn);
-          });
-          histEl.scrollLeft = histEl.scrollWidth;
+        // #7 多人「對方先手」4×3 開局起點：提供從終局表一鍵生成敵先手骨架＋我方最優回應按鈕（僅編輯版）
+        if (!Config.READ_ONLY_MODE && !st.recordMode && Store.isUsingEnemyFirstTree() && cols === 4 && rows === 3 && st.path.length === 0) {
+          const skelWrap = document.createElement('div');
+          skelWrap.className = 'p-2.5 rounded-xl bg-gradient-to-r from-violet-950/75 via-indigo-950/65 to-emerald-950/65 border border-violet-400/50 flex flex-wrap items-center justify-between gap-2';
+          skelWrap.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-black text-violet-100">⚡ 4×3 對方先手骨架自動生成</div>
+              <div class="text-[10px] text-slate-300">從終局表展開敵方前 5 強或全部第一手，並自動接上我方最優應手（不覆蓋已錄分支與單人譜）</div>
+            </div>
+            <button type="button" id="openMpEnemySkeletonBtn" class="px-3 py-1.5 rounded-lg bg-violet-400 hover:bg-violet-300 text-slate-950 text-xs font-black shrink-0 transition shadow">
+              ⚡ 生成敵先手骨架
+            </button>
+          `;
+          actionEl.prepend(skelWrap);
+          const skelBtn = skelWrap.querySelector('#openMpEnemySkeletonBtn');
+          if (skelBtn) skelBtn.onclick = () => Modals.openMpEnemySkeletonModal(pos);
         }
       },
 
@@ -14635,6 +15153,233 @@
         document.getElementById('confirmOkBtn').onclick = () => {
           Modals.closeModal();
           onConfirm();
+        };
+      },
+
+      // 統一全部開局命名為標準預設格式（保留 4x3/4x4 標準基礎開局尾綴，撞名自動加 _#2）
+      openUnifyOpeningNamesModal() {
+        if (Config.READ_ONLY_MODE) return;
+        const { titles, changes } = Rules.buildUnifiedOpeningTitles(Store.openings);
+        if (changes.length === 0) {
+          Modals.openModal(
+            '🏷️ 統一全部開局命名',
+            `<div class="p-4 rounded-xl bg-emerald-950/45 border border-emerald-500/40 text-xs text-emerald-100 leading-relaxed">
+              ✅ 目前全部 <strong>${Store.openings.length}</strong> 組開局都已經符合預設命名規則（<code>{規格}_我(x,y)_敵(x,y)[_我備(...)][_敵備(...)]</code>，標準基礎開局保留 <code>_基礎開局</code>，撞名加 <code>_#2</code>），無需更動！
+            </div>`,
+            `<button type="button" id="unifyCloseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">關閉</button>`
+          );
+          document.getElementById('unifyCloseBtn').onclick = Modals.closeModal;
+          return;
+        }
+
+        const rowsHtml = changes.map((c) => `
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] space-y-0.5">
+            <div class="text-slate-400 line-through truncate">${Utils.escapeHtml(c.oldTitle)}</div>
+            <div class="text-amber-200 font-extrabold truncate">→ ${Utils.escapeHtml(c.newTitle)}</div>
+          </div>
+        `).join('');
+
+        Modals.openModal(
+          `🏷️ 統一全部開局命名（將更新 ${changes.length} / ${Store.openings.length} 組）`,
+          `
+            <div class="space-y-3 text-xs leading-relaxed">
+              <p class="text-slate-200">將所有開局統一成標準預設命名：<code>{規格}_我(x,y)_敵(x,y)[_我備(...)][_敵備(...)]</code>（標準 4×3／4×4 保留 <code>_基礎開局</code>，撞名自動加上 <code>_#2</code>）。套用後可按 <code>Ctrl+Z</code> 復原並同步回雲端。</p>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">${rowsHtml}</div>
+            </div>
+          `,
+          `
+            <button type="button" id="unifyCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">取消</button>
+            <button type="button" id="unifyApplyBtn" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-black text-slate-950">✅ 套用統一命名 (${changes.length})</button>
+          `
+        );
+        document.getElementById('unifyCancelBtn').onclick = Modals.closeModal;
+        document.getElementById('unifyApplyBtn').onclick = () => {
+          Store.pushUndoSnapshot('統一全部開局命名');
+          Store.openings.forEach((op, idx) => {
+            if (op && titles[idx]) op.title = titles[idx];
+          });
+          Store.saveOpenings(true);
+          Modals.closeModal();
+          UI.renderAll();
+          Utils.showToast(`🏷️ 已統一 ${changes.length} 組開局命名，別忘了同步至雲端！`);
+        };
+      },
+
+      // #7 多人模式 4×3「對方先手」骨架自動生成（方案 1：預設展開敵方最強前 5 步，可切全部合法第一手）
+      openMpEnemySkeletonModal(pos) {
+        if (Config.READ_ONLY_MODE || !pos || pos.cols !== 4 || pos.rows !== 3) return;
+        const op = pos.opening;
+        if (!op) return;
+
+        Modals.openModal(
+          '⚡ 4×3 對方先手骨架自動生成',
+          `
+            <div class="space-y-3 text-xs leading-relaxed">
+              <div class="p-3 rounded-xl bg-violet-950/45 border border-violet-400/45 text-violet-100 space-y-1">
+                <div class="font-extrabold">目標開局：${Utils.escapeHtml(op.title)}</div>
+                <div class="text-[11px] text-slate-300">將從 4×3 終局表展開敵方起手應手，並為每個敵步自動接上「我方最優回擊」寫入本局的 <strong>對方先手樹</strong>（絕不影響單人路線，也保留你原本已錄好的分支）。</div>
+              </div>
+              <div class="space-y-2">
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-950/80 border border-emerald-400/55 cursor-pointer">
+                  <input type="radio" name="mpSkelMode" value="top5" checked class="mt-0.5 accent-emerald-400" />
+                  <div>
+                    <div class="font-extrabold text-emerald-200">🎯 僅展開敵方最強前 5 步（推薦預設）</div>
+                    <div class="text-[11px] text-slate-400">依敵方威脅度排序（敵最快必勝 → 和局 → 敵最長抵抗），精選前 5 強開局第一手，樹最精簡好背。</div>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-950/80 border border-slate-700 cursor-pointer">
+                  <input type="radio" name="mpSkelMode" value="all" class="mt-0.5 accent-sky-400" />
+                  <div>
+                    <div class="font-extrabold text-sky-200">🌐 展開敵方全部合法第一手</div>
+                    <div class="text-[11px] text-slate-400">完整收錄起手所有合法敵步與我方最優對應，一步都不漏。</div>
+                  </div>
+                </label>
+              </div>
+              <div id="mpSkelStatusBox" class="hidden p-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-[11px] font-bold text-cyan-200"></div>
+            </div>
+          `,
+          `
+            <button type="button" id="mpSkelCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">取消</button>
+            <button type="button" id="mpSkelRunBtn" class="px-4 py-2 rounded-xl bg-violet-400 hover:bg-violet-300 text-xs font-black text-slate-950">⚡ 開始生成骨架</button>
+          `
+        );
+
+        let cancelled = false;
+        Modals._activeCleanup = () => { cancelled = true; };
+        document.getElementById('mpSkelCancelBtn').onclick = Modals.closeModal;
+
+        const runBtn = document.getElementById('mpSkelRunBtn');
+        const statusBox = document.getElementById('mpSkelStatusBox');
+        const setStatus = (msg) => {
+          if (!statusBox) return;
+          statusBox.classList.remove('hidden');
+          statusBox.textContent = msg;
+        };
+
+        // 依「執子方最強優先」排序終局表走法：最快 win -> draw -> 最長抵抗 loss
+        const sortBestForMover = (moves) => {
+          const rank = (m) => (m.result === 'win' ? 0 : m.result === 'draw' ? 1 : 2);
+          return [...(moves || [])].sort((a, b) => {
+            const ra = rank(a);
+            const rb = rank(b);
+            if (ra !== rb) return ra - rb;
+            const da = Number(a.dtm) || 0;
+            const db = Number(b.dtm) || 0;
+            return ra === 0 ? (da - db) : (db - da);
+          });
+        };
+
+        runBtn.onclick = async () => {
+          const modeEl = document.querySelector('input[name="mpSkelMode"]:checked');
+          const mode = modeEl ? modeEl.value : 'top5';
+          runBtn.disabled = true;
+          runBtn.textContent = '⏳ 生成中...';
+
+          try {
+            const initBoard = (op.initial?.board || []).map((p) => ({ ...p }));
+            const initBench = { me: [...(op.initial?.bench?.me || [])], enemy: [...(op.initial?.bench?.enemy || [])] };
+            const convRoot = DobutsuTablebase.stateToDobutsuPos(initBoard, initBench, 'enemy', 4, 3);
+            if (!convRoot.ok) throw new Error(convRoot.reason || '無法轉換起手盤面');
+
+            setStatus('⏳ 正在查詢 4×3 起手終局表（敵方所有第一手）...');
+            const rootRes = await DobutsuTablebase.queryPosition(convRoot.pos);
+            if (cancelled) return;
+            if (!rootRes || !rootRes.ok || !Array.isArray(rootRes.data?.moves)) {
+              throw new Error(rootRes?.error || '終局表查詢失敗，請確認 GAS 代理已授權');
+            }
+
+            const sortedEnemy = sortBestForMover(rootRes.data.moves);
+            const picked = mode === 'top5' ? sortedEnemy.slice(0, 5) : sortedEnemy;
+            if (picked.length === 0) throw new Error('起手沒有合法的敵方步法');
+
+            const generatedBranches = [];
+            for (let i = 0; i < picked.length; i++) {
+              if (cancelled) return;
+              const em = picked[i];
+              const pukaEm = DobutsuTablebase.parseDobutsuMoveToPuka(em.move, initBoard, 'enemy');
+              if (!pukaEm) continue;
+              const enemyStep = Rules.formatMoveToStep('enemy', pukaEm);
+              enemyStep.source = 'tb_skeleton';
+
+              const afterEmBoard = initBoard.map((p) => ({ ...p }));
+              const afterEmBench = { me: [...initBench.me], enemy: [...initBench.enemy] };
+              Rules.applyMoveToState(afterEmBoard, afterEmBench, enemyStep, 4);
+              const emWin = Rules.verifyBoardWin(afterEmBoard, 'enemy', 4, 3);
+              if (emWin) {
+                enemyStep.next = { win: 'ongoing' };
+                generatedBranches.push(enemyStep);
+                continue;
+              }
+
+              setStatus(`⏳ 正在補齊我方最優回擊 (${i + 1}/${picked.length})：${enemyStep.label}...`);
+              const convAfter = DobutsuTablebase.stateToDobutsuPos(afterEmBoard, afterEmBench, 'me', 4, 3);
+              if (convAfter.ok) {
+                const meRes = await DobutsuTablebase.queryPosition(convAfter.pos);
+                if (cancelled) return;
+                if (meRes && meRes.ok && Array.isArray(meRes.data?.moves) && meRes.data.moves.length > 0) {
+                  const bestMeRaw = sortBestForMover(meRes.data.moves)[0];
+                  const pukaMe = bestMeRaw ? DobutsuTablebase.parseDobutsuMoveToPuka(bestMeRaw.move, afterEmBoard, 'me') : null;
+                  if (pukaMe) {
+                    const meStep = Rules.formatMoveToStep('me', pukaMe);
+                    const afterMeBoard = afterEmBoard.map((p) => ({ ...p }));
+                    const afterMeBench = { me: [...afterEmBench.me], enemy: [...afterEmBench.enemy] };
+                    Rules.applyMoveToState(afterMeBoard, afterMeBench, meStep, 4);
+                    const meWin = Rules.verifyBoardWin(afterMeBoard, 'me', 4, 3);
+                    meStep.next = meWin
+                      ? { win: meWin, label: meWin === 'goal' ? '我王衝線必勝' : '捕獲敵王必勝' }
+                      : { win: 'ongoing' };
+                    enemyStep.next = meStep;
+                  } else {
+                    enemyStep.next = { win: 'ongoing' };
+                  }
+                } else {
+                  enemyStep.next = { win: 'ongoing' };
+                }
+              } else {
+                enemyStep.next = { win: 'ongoing' };
+              }
+              generatedBranches.push(enemyStep);
+            }
+
+            if (cancelled) return;
+            Store.pushUndoSnapshot('從終局表生成多人敵先手骨架');
+
+            let existing = op.enemyFirstTree;
+            if (!existing || TreeUtils.isTerminalNode(existing)) {
+              existing = [];
+            } else if (!Array.isArray(existing)) {
+              existing = [existing];
+            }
+
+            let addedCount = 0;
+            let filledReplyCount = 0;
+            for (const branch of generatedBranches) {
+              const sig = Rules.moveSignature(branch);
+              const found = existing.find((ex) => ex && Rules.moveSignature(ex) === sig);
+              if (!found) {
+                existing.push(branch);
+                addedCount++;
+              } else if ((!found.next || (TreeUtils.isTerminalNode(found.next) && found.next.win === 'ongoing')) && branch.next && !TreeUtils.isTerminalNode(branch.next)) {
+                found.next = branch.next;
+                filledReplyCount++;
+              }
+            }
+
+            op.enemyFirstTree = existing.length === 1 ? existing[0] : existing;
+            Rules.autoTagOpening(op);
+            Store.saveOpenings(true);
+            Modals.closeModal();
+            UI.renderAll();
+
+            const parts = [];
+            if (addedCount > 0) parts.push(`新增 ${addedCount} 條敵先手分支`);
+            if (filledReplyCount > 0) parts.push(`補齊 ${filledReplyCount} 條我方最優應手`);
+            Utils.showToast(parts.length > 0 ? `⚡ 已完成：${parts.join('、')}！` : '✅ 對應的敵先手分支都已收錄完成！');
+          } catch (err) {
+            setStatus(`❌ 生成失敗：${err.message || err}`);
+            runBtn.disabled = false;
+            runBtn.textContent = '⚡ 重試生成';
+          }
         };
       },
 
@@ -18654,6 +19399,7 @@
           'openExportModalBtn',
           'exportViewerBtn',
           'openImportModalBtn',
+          'unifyOpeningNamesBtn',
           'fileMenuWrap',
           'newOpeningBtn',
           'crossSyncBanner'
@@ -18723,6 +19469,7 @@
           'id="exportViewerBtn"',
           'id="openExportModalBtn"',
           'id="openImportModalBtn"',
+          'id="unifyOpeningNamesBtn"',
           'id="fileMenuWrap"',
           'id="newOpeningBtn"',
           'id="crossSyncBanner"'
@@ -18788,6 +19535,7 @@
           'openExportModalBtn',
           'exportViewerBtn',
           'openImportModalBtn',
+          'unifyOpeningNamesBtn',
           'newOpeningBtn'
         ].forEach((id) => {
           const el = document.getElementById(id);
@@ -18916,7 +19664,10 @@
           UI.renderCenterPanel();
           Utils.showToast(Store.state.showCoordRuler ? '📐 已開啟棋盤外緣座標標尺' : '📐 已隱藏棋盤座標標尺');
         });
-        bindClick('copyReportBtn', UI.copyBattleReport);
+        bindClick('mobileStickyBoardBtn', () => {
+          Store.applyMobileStickyBoard(!Store.state.mobileStickyBoard, true);
+          Utils.showToast(Store.state.mobileStickyBoard ? '📌 已開啟手機釘選棋盤（預覽路線免上下滑）' : '📌 已關閉手機釘選棋盤（恢復大棋盤捲動）');
+        });
         bindClick('openHotkeyBtn', Modals.openHotkeyModal);
         bindClick('openProvenManagerBtn', Modals.openProvenCacheModal);
 
@@ -18983,6 +19734,7 @@
           bindClick('openExportModalBtn', Modals.openExportModal);
           bindClick('exportViewerBtn', () => ViewerExporter.downloadViewerHtml());
           bindClick('openImportModalBtn', Modals.openImportModal);
+          bindClick('unifyOpeningNamesBtn', Modals.openUnifyOpeningNamesModal);
           bindClick('newOpeningBtn', Modals.openNewOpeningModal);
         }
 
@@ -19091,6 +19843,7 @@
         });
 
         window.addEventListener('resize', () => {
+          Store.syncMobileStickyOffset();
           if (!UI.isMobileViewport() && (Store.state.mobileDrawerOpen || Store.state.mobileToolsOpen)) {
             UI.setMobileDrawer(false);
             UI.setMobileToolsMenu(false);
@@ -19101,6 +19854,7 @@
 
         window.addEventListener('orientationchange', () => {
           setTimeout(() => {
+            Store.syncMobileStickyOffset();
             if (!UI.isMobileViewport() && (Store.state.mobileDrawerOpen || Store.state.mobileToolsOpen)) {
               UI.setMobileDrawer(false);
               UI.setMobileToolsMenu(false);
@@ -19262,6 +20016,7 @@
         let savedDirDots = true;
         let savedThreatWarn = true;
         let savedCoordRuler = false;
+        let savedMobileStickyBoard = true;
         let savedAiTimeLimit = 0;
         try {
           if (Config.READ_ONLY_MODE) {
@@ -19286,6 +20041,7 @@
           savedDirDots = localStorage.getItem(Config.PIECE_DIR_DOTS_KEY) !== '0';
           savedThreatWarn = localStorage.getItem(Config.THREAT_WARN_KEY) !== '0';
           savedCoordRuler = localStorage.getItem(Config.COORD_RULER_KEY) === '1';
+          savedMobileStickyBoard = localStorage.getItem(Config.MOBILE_STICKY_BOARD_KEY) !== '0';
           savedAiTimeLimit = Number(localStorage.getItem(Config.AI_TIME_LIMIT_KEY) || '0');
 
           const savedHk = localStorage.getItem(Config.HOTKEY_KEY);
@@ -19319,6 +20075,7 @@
         Store.applyDirDots(savedDirDots, false);
         Store.applyThreatWarn(savedThreatWarn, false);
         Store.applyCoordRuler(savedCoordRuler, false);
+        Store.applyMobileStickyBoard(savedMobileStickyBoard, false);
         Store.applyAiTimeLimit(savedAiTimeLimit, false);
         Store.updateWorkerStatusBadge();
         if (typeof FairyEngine !== 'undefined') {
@@ -19332,6 +20089,8 @@
 
         Store.refreshAllStats();
         Store.rebuildTranspositionIndex();
+        const startupBasicIdx = Rules.findBasicOpeningIndex(Store.openings, { mode: st.activeMode });
+        if (startupBasicIdx >= 0) st.openingIndex = startupBasicIdx;
         Store.syncActiveOpeningForMode();
         if (Config.READ_ONLY_MODE) App.applyReadOnlyUI();
         App.bindGlobalEvents();
