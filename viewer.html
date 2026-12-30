@@ -8993,7 +8993,7 @@
           ${headerHtml}
           <div class="px-2.5 py-1.5 rounded-lg border text-xs font-black ${verdictCls}">${verdictTxt}</div>
           <div class="text-[10px] text-slate-400">點任一步直接於棋盤試走（點 👁️／懸停預覽箭頭${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
-          <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">${groupsHtml}</div>
+          <div class="space-y-1.5 sm:max-h-72 sm:overflow-y-auto pr-0.5">${groupsHtml}</div>
           ${hiddenTipHtml}
           ${onePlyNote}
         `;
@@ -13359,11 +13359,12 @@
         }
 
         const { board, bench, cols, rows, node, turnSide } = pos;
+        const is4x3 = cols === 4 && rows === 3;
         const interactiveBoard = st.recordMode || Store.isSandboxInteractive(pos);
         const chunks = [];
 
-        // #2 我方正解即時執行按鈕（免往下滑到右側決策面板）
-        const meStep = !interactiveBoard && node && !Array.isArray(node) && !TreeUtils.isTerminalNode(node) && node.side === 'me' ? node : null;
+        // #2 我方正解即時執行按鈕（4×4 保留；4×3 手機版改直接看終局表預覽，省下棋盤下高度）
+        const meStep = !is4x3 && !interactiveBoard && node && !Array.isArray(node) && !TreeUtils.isTerminalNode(node) && node.side === 'me' ? node : null;
         if (meStep) {
           const meLabel = meStep.label || meStep.move?.text || '執行走法';
           chunks.push(`
@@ -14278,6 +14279,7 @@
         const pos = Store.computePosition(true);
         const st = Store.state;
         const actionEl = document.getElementById('rightActionPanel');
+        if (actionEl) actionEl.classList.remove('hidden', 'lg:block');
 
         // 未收尾／試走節點輪到我方時：自動 0ms 秒查必勝攻略快取（免手動重算！）
         if (pos && !st.aiRunning && !st.aiResult && pos.turnSide === 'me') {
@@ -14310,8 +14312,10 @@
         }
 
         const { opening, board, bench, cols, rows, node, turnSide, plies } = pos;
+        const is4x3 = cols === 4 && rows === 3;
         const isMpOpening = st.activeMode === 'multiplayer' || Rules.getOpeningMode(opening) === 'multiplayer';
         const inSandbox = Store.isInSandbox();
+        let hideNormalPanelOnMobile4x3 = false;
         UI.scheduleFasterMateCheck(pos);
 
         if (st.recordMode) {
@@ -14482,6 +14486,7 @@
             actionEl.querySelector('#quickAiFromTermBtn').onclick = () => FairyEngine.runSearch();
           }
         } else if (!Array.isArray(node) && node.side === 'me') {
+          hideNormalPanelOnMobile4x3 = is4x3;
           const rawExecKey = st.hotkeys.executeMe;
           const keyLabel = rawExecKey === ' '
             ? 'Space (空白鍵)'
@@ -14504,6 +14509,7 @@
           const repBtn = actionEl.querySelector('#replaceMeMoveBtn');
           if (repBtn) repBtn.onclick = () => Store.enterRecordMode(true);
         } else {
+          hideNormalPanelOnMobile4x3 = is4x3;
           const rawBranches = Array.isArray(node) ? node : [node];
           if (Array.isArray(node)) TreeUtils.pinPassToBottom(node);
           const { visible: branches, hiddenZeroHitCount, hiddenRedundantCount, totalHits } = Rules.getDisplayEnemyBranches(rawBranches, board, bench, cols, rows);
@@ -14864,7 +14870,14 @@
         }
 
         // #7 多人「對方先手」4×3 開局起點：提供從終局表一鍵生成敵先手骨架＋我方最優回應按鈕（僅編輯版）
-        if (!Config.READ_ONLY_MODE && !st.recordMode && Store.isUsingEnemyFirstTree() && cols === 4 && rows === 3 && st.path.length === 0) {
+        const showMpSkelBanner = !Config.READ_ONLY_MODE && !st.recordMode && Store.isUsingEnemyFirstTree() && is4x3 && st.path.length === 0;
+        if (showMpSkelBanner) {
+          if (hideNormalPanelOnMobile4x3) {
+            const desktopOnlyWrap = document.createElement('div');
+            desktopOnlyWrap.className = 'hidden lg:block space-y-2.5 sm:space-y-3';
+            while (actionEl.firstChild) desktopOnlyWrap.appendChild(actionEl.firstChild);
+            actionEl.appendChild(desktopOnlyWrap);
+          }
           const skelWrap = document.createElement('div');
           skelWrap.className = 'p-2.5 rounded-xl bg-gradient-to-r from-violet-950/75 via-indigo-950/65 to-emerald-950/65 border border-violet-400/50 flex flex-wrap items-center justify-between gap-2';
           skelWrap.innerHTML = `
@@ -14879,6 +14892,9 @@
           actionEl.prepend(skelWrap);
           const skelBtn = skelWrap.querySelector('#openMpEnemySkeletonBtn');
           if (skelBtn) skelBtn.onclick = () => Modals.openMpEnemySkeletonModal(pos);
+        } else if (hideNormalPanelOnMobile4x3) {
+          // 4×3 手機版只留終局表預覽清單（隱藏我方必勝正解與敵方走哪步卡片；桌機 lg: 維持完整顯示）
+          actionEl.classList.add('hidden', 'lg:block');
         }
       },
 
