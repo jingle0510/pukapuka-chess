@@ -8385,6 +8385,7 @@
       const cache = new Map();
       let panelOpen = false;
       let autoFollow = true;
+      let filterSameDtm = true;
       let activeReqSeq = 0;
       let lastQueriedPos = '';
       let lastRenderPayload = null;
@@ -8561,6 +8562,11 @@
               ${payload.fromCache ? '<span class="px-1.5 py-0.2 rounded bg-teal-500/20 border border-teal-400/40 text-teal-200 text-[9px] font-bold shrink-0">快取</span>' : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="tbFilterSameDtmBtn" title="若同步數有多種走法，僅顯示原棋譜已錄選項並隱藏其餘並列步" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
+                filterSameDtm
+                  ? 'bg-sky-500/25 border-sky-400/55 text-sky-100'
+                  : 'bg-slate-900 border-slate-700 text-slate-400'
+              }">🎯 ${filterSameDtm ? '精簡同速' : '全顯示'}</button>
               <button type="button" id="tbAutoFollowBtn" title="切換自動跟隨棋盤步數更新" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
                 autoFollow
                   ? 'bg-emerald-500/25 border-emerald-400/55 text-emerald-100'
@@ -8662,19 +8668,54 @@
           }
         }
 
+        // 收集目前棋譜節點上「已錄製」的走法簽章（支援我方單步與敵方多分支）
+        const recordedSigs = new Set();
+        const curPosLive = Store.computePosition(false);
+        if (!Store.isInSandbox() && curPosLive && curPosLive.node && !TreeUtils.isTerminalNode(curPosLive.node)) {
+          const recList = Array.isArray(curPosLive.node) ? curPosLive.node : [curPosLive.node];
+          for (const s of recList) {
+            if (!s || TreeUtils.isTerminalNode(s) || TreeUtils.isPassStep(s)) continue;
+            const sig = Rules.moveSignature(s);
+            if (sig) recordedSigs.add(sig);
+          }
+        }
+
         const parsedMoves = (data.moves || []).map((m, idx) => {
           const mv = parseDobutsuMoveToPuka(m.move, board, turnSide);
           const stepObj = mv ? Rules.formatMoveToStep(turnSide, mv) : null;
+          const sig = stepObj ? Rules.moveSignature(stepObj) : '';
           return {
             idx,
             raw: m.move,
             result: m.result,
             dtm: Number(m.dtm) || 0,
             isTerminal: !m.to,
+            isRecorded: Boolean(sig && recordedSigs.has(sig)),
             mv,
             label: stepObj ? stepObj.label : m.move
           };
         });
+
+        let hiddenSameDtmCount = 0;
+        function applySameDtmFilter(sortedItems) {
+          if (!filterSameDtm || sortedItems.length <= 1) return sortedItems;
+          // 找出每個「同手數」分組裡是否已有原棋譜錄製的選項
+          const hasRecByDtm = new Map();
+          for (const it of sortedItems) {
+            const k = it.result === 'draw' ? 'draw' : String(it.dtm);
+            if (it.isRecorded) hasRecByDtm.set(k, true);
+          }
+          const out = [];
+          for (const it of sortedItems) {
+            const k = it.result === 'draw' ? 'draw' : String(it.dtm);
+            if (hasRecByDtm.get(k) && !it.isRecorded) {
+              hiddenSameDtmCount++;
+              continue;
+            }
+            out.push(it);
+          }
+          return out;
+        }
 
         const groups = [
           {
@@ -8683,7 +8724,11 @@
             titleCls: isMeTurn ? 'text-emerald-300' : 'text-rose-300',
             badgeCls: isMeTurn ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100' : 'bg-rose-500/25 border-rose-400/50 text-rose-100',
             arrowColor: isMeTurn ? '#34d399' : '#fb7185',
-            items: parsedMoves.filter((x) => x.result === 'win').sort((a, b) => a.dtm - b.dtm)
+            items: applySameDtmFilter(
+              parsedMoves
+                .filter((x) => x.result === 'win')
+                .sort((a, b) => (a.dtm - b.dtm) || (Number(b.isRecorded) - Number(a.isRecorded)))
+            )
           },
           {
             kind: 'draw',
@@ -8691,7 +8736,11 @@
             titleCls: 'text-slate-300',
             badgeCls: 'bg-slate-700/80 border-slate-500/60 text-slate-200',
             arrowColor: '#94a3b8',
-            items: parsedMoves.filter((x) => x.result === 'draw')
+            items: applySameDtmFilter(
+              parsedMoves
+                .filter((x) => x.result === 'draw')
+                .sort((a, b) => Number(b.isRecorded) - Number(a.isRecorded))
+            )
           },
           {
             kind: 'loss',
@@ -8699,7 +8748,11 @@
             titleCls: isMeTurn ? 'text-rose-300' : 'text-emerald-300',
             badgeCls: isMeTurn ? 'bg-rose-500/25 border-rose-400/50 text-rose-100' : 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100',
             arrowColor: isMeTurn ? '#fb7185' : '#34d399',
-            items: parsedMoves.filter((x) => x.result === 'loss').sort((a, b) => b.dtm - a.dtm)
+            items: applySameDtmFilter(
+              parsedMoves
+                .filter((x) => x.result === 'loss')
+                .sort((a, b) => (b.dtm - a.dtm) || (Number(b.isRecorded) - Number(a.isRecorded)))
+            )
           }
         ];
 
@@ -8712,12 +8765,16 @@
             } else if (g.kind === 'loss') {
               badgeTxt = `${item.dtm}p · ${Math.max(1, Math.floor(item.dtm / 2))}手`;
             }
-            const recordBtnHtml = (!Config.READ_ONLY_MODE && item.mv)
+            const recTagHtml = item.isRecorded
+              ? '<span class="px-1 py-0.2 rounded bg-sky-500/25 border border-sky-400/55 text-sky-200 text-[9px] font-black shrink-0">📌原錄</span>'
+              : '';
+            const recordBtnHtml = (!Config.READ_ONLY_MODE && item.mv && !item.isRecorded)
               ? `<button type="button" data-tb-rec="${item.idx}" class="tb-rec-btn px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/45 text-[9px] font-extrabold text-sky-100 shrink-0 transition" title="將這步直接錄入決策樹">✨錄</button>`
               : '';
             return `
-              <div data-tb-idx="${item.idx}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-slate-950/75 hover:bg-slate-900 border border-slate-800 hover:border-emerald-400/50 cursor-pointer transition">
+              <div data-tb-idx="${item.idx}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg ${item.isRecorded ? 'bg-sky-950/45 border-sky-400/45' : 'bg-slate-950/75 border-slate-800'} hover:bg-slate-900 border hover:border-emerald-400/50 cursor-pointer transition">
                 <div class="min-w-0 flex items-center gap-1.5">
+                  ${recTagHtml}
                   <span class="text-[11px] font-extrabold text-slate-100 truncate">${Utils.escapeHtml(item.label)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
@@ -8735,6 +8792,10 @@
           `;
         }).join('');
 
+        const hiddenTipHtml = hiddenSameDtmCount > 0
+          ? `<button type="button" id="tbRevealHiddenBtn" class="w-full py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-slate-300 transition">👁️ 已隱藏 ${hiddenSameDtmCount} 個同速並列步（點此展開全部）</button>`
+          : '';
+
         const onePlyNote = (v.result === 'win' && dtm === 1)
           ? '<div class="text-[10px] text-amber-200/90 bg-amber-950/40 border border-amber-500/30 rounded-lg px-2 py-1">ℹ️ 此盤面已有 1 步絕殺，終局表僅列出直接獲勝步。</div>'
           : '';
@@ -8744,10 +8805,19 @@
           <div class="px-2.5 py-1.5 rounded-lg border text-xs font-black ${verdictCls}">${verdictTxt}</div>
           <div class="text-[10px] text-slate-400">點任一步直接於棋盤試走（懸停預覽箭頭${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
           <div class="space-y-2 max-h-72 overflow-y-auto pr-0.5">${groupsHtml}</div>
+          ${hiddenTipHtml}
           ${onePlyNote}
         `;
 
         bindHeaderEvents(panel, posStr);
+
+        const revealBtn = panel.querySelector('#tbRevealHiddenBtn');
+        if (revealBtn) {
+          revealBtn.onclick = () => {
+            filterSameDtm = false;
+            renderPanel(payload);
+          };
+        }
 
         panel.querySelectorAll('.tb-move-row').forEach((row) => {
           const item = moveByIdx.get(Number(row.dataset.tbIdx));
@@ -8793,6 +8863,13 @@
             panelOpen = false;
             lastQueriedPos = '';
             panel.classList.add('hidden');
+          };
+        }
+        const filterBtn = panel.querySelector('#tbFilterSameDtmBtn');
+        if (filterBtn) {
+          filterBtn.onclick = () => {
+            filterSameDtm = !filterSameDtm;
+            if (lastRenderPayload) renderPanel(lastRenderPayload);
           };
         }
         const followBtn = panel.querySelector('#tbAutoFollowBtn');
