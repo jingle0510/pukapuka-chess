@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.4</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.5</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1471,8 +1471,8 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.4',
-      APP_BUILD_DATE: '2026.12.26',
+      APP_VERSION: 'v3.5',
+      APP_BUILD_DATE: '2026.12.30',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
       VIEWER_CACHE_KEY: 'ocean_chess_viewer_cache_v1',
@@ -9252,12 +9252,14 @@
         const provenBadge = document.getElementById('provenCacheBadge');
         const auditBtn = document.getElementById('openAuditBtn');
         const autoFinishBtn = document.getElementById('autoFinishBtn');
+        const jumpUnfinishedBtn = document.getElementById('jumpNextUnfinishedBtn');
         const reopenBtn = document.getElementById('runDobutsuTbBtn');
         const tbPanel = document.getElementById('dobutsuTbPanel');
 
         if (aiSection) aiSection.classList.toggle('hidden', is4x3);
         if (auditBtn) auditBtn.classList.toggle('hidden', is4x3);
         if (autoFinishBtn) autoFinishBtn.classList.toggle('hidden', is4x3);
+        if (jumpUnfinishedBtn) jumpUnfinishedBtn.classList.toggle('hidden', is4x3);
 
         if (workerBadge) {
           if (is4x3) {
@@ -10001,7 +10003,7 @@
         if (Config.READ_ONLY_MODE) return false;
         const all = Audit.scanAllOngoingNodes('all');
         if (all.length === 0) {
-          Utils.showToast('🎉 全庫所有開局都已 100% 收尾，沒有待補節點！');
+          Utils.showToast('🎉 所有 4×4 開局都已 100% 收尾（4×3 由終局表即時全解免補收尾）！');
           return false;
         }
         const curOpIdx = Store.state.openingIndex;
@@ -11313,11 +11315,12 @@
         return items;
       },
 
-      // #14 掃描全庫尚未收尾的 AI 自動展開殘枝（source === 'ai_expand' 且無必勝收尾）
+      // #14 掃描全庫尚未收尾的 AI 自動展開殘枝（僅 4×4，4×3 由終局表即時全解）
       scanUnfinishedAiBranches() {
         const items = [];
         Store.openings.forEach((op, opIdx) => {
           if (Rules.getOpeningMode(op) === 'multiplayer') return;
+          if (op && op.cols === 4 && op.rows === 3) return;
           try {
             function walk(node, parentStep, pathSteps) {
               if (!node || TreeUtils.isTerminalNode(node)) return;
@@ -11352,16 +11355,16 @@
         return items;
       },
 
-      // #13 掃描目前開局或全庫中「我方回合的未收尾 (ongoing / null / []) 節點」，依實戰遇敵熱度優先排序，供批次排隊雙核深算
+      // #13 掃描目前開局或全庫中「我方回合的未收尾 (ongoing / null / []) 節點」（僅 4×4，4×3 由終局表即時全解）
       scanOngoingMeNodes(scope = 'current') {
         const items = [];
         const indices = scope === 'all'
-          ? Store.openings.map((o, i) => (Rules.getOpeningMode(o) === 'solo' ? i : -1)).filter((i) => i >= 0)
+          ? Store.openings.map((o, i) => (Rules.getOpeningMode(o) === 'solo' && !(o.cols === 4 && o.rows === 3) ? i : -1)).filter((i) => i >= 0)
           : (Store.openings[Store.state.openingIndex] ? [Store.state.openingIndex] : []);
 
         indices.forEach((opIdx) => {
           const op = Store.openings[opIdx];
-          if (!op) return;
+          if (!op || (op.cols === 4 && op.rows === 3)) return;
           try {
             const initBoard = (op.initial?.board || []).map((p) => ({ ...p }));
             const initBench = {
@@ -11425,16 +11428,16 @@
         return items;
       },
 
-      // 完整掃描所有與 countOngoingNodes 對應的未收尾節點（含我方待收尾、敵方待補應手、空陣列 []、盤面已勝卻漏標終局）
+      // 完整掃描所有與 countOngoingNodes 對應的未收尾節點（僅 4×4，4×3 由終局表即時全解免管未收尾）
       scanAllOngoingNodes(scope = 'all') {
         const items = [];
         const indices = scope === 'all'
-          ? Store.openings.map((o, i) => (Rules.getOpeningMode(o) === 'solo' ? i : -1)).filter((i) => i >= 0)
+          ? Store.openings.map((o, i) => (Rules.getOpeningMode(o) === 'solo' && !(o.cols === 4 && o.rows === 3) ? i : -1)).filter((i) => i >= 0)
           : (Store.openings[Store.state.openingIndex] ? [Store.state.openingIndex] : []);
 
         indices.forEach((opIdx) => {
           const op = Store.openings[opIdx];
-          if (!op) return;
+          if (!op || (op.cols === 4 && op.rows === 3)) return;
           try {
             const initBoard = (op.initial?.board || []).map((p) => ({ ...p }));
             const initBench = {
@@ -12325,15 +12328,15 @@
         }
 
         const totalRoutes = soloOps.reduce((sum, op) => sum + (op.routeCount || 0), 0);
-        const totalOngoing = soloOps.reduce((sum, op) => sum + (op.ongoingCount || 0), 0);
+        const totalOngoing = soloOps.reduce((sum, op) => sum + (op.cols === 4 && op.rows === 3 ? 0 : (op.ongoingCount || 0)), 0);
         const subEl = document.getElementById('headerSubtitle');
         if (subEl) {
           if (isMultiplayerMode) {
             subEl.textContent = `${Config.READ_ONLY_MODE ? '唯讀分享版 ' : ''}${Config.APP_VERSION}・👥 多人對戰區・${mpTurn === 'enemy' ? '🟠 對方先手（獨立後手樹）' : '🔵 我方先手（保留單人路徑）'}・不計入統計`;
           } else {
             subEl.textContent = Config.READ_ONLY_MODE
-              ? `唯讀分享版 ${Config.APP_VERSION}・已同步 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・支援未收錄走法 AI 續算`
-              : `${Config.APP_VERSION}・已載入 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・${totalOngoing > 0 ? `${totalOngoing} 處待收尾` : '全部已收尾'}・背景雙核引擎`;
+              ? `唯讀分享版 ${Config.APP_VERSION}・已同步 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・4×3 終局表全解`
+              : `${Config.APP_VERSION}・已載入 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・${totalOngoing > 0 ? `4×4 ${totalOngoing} 處待收尾` : '4×4 全部已收尾'}・4×3 終局表全解`;
           }
         }
 
@@ -12514,19 +12517,22 @@
             : (op.tree
               ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[9px] font-bold">📚 含單人路徑</span>`
               : '');
+          const is4x3Op = op.cols === 4 && op.rows === 3;
           const worstPlies = hideStatsOnCard ? Infinity : TreeUtils.getWorstWinPlies(op.tree);
           const winText = !hideStatsOnCard && worstPlies !== Infinity ? `⚔️ 最長 ${Math.ceil(worstPlies / 2)}手勝` : '';
           const playCount = Number(op.playCount) || 0;
-          const comp = hideStatsOnCard ? null : TreeUtils.getCompletionStats(op.tree);
-          const ongoing = hideStatsOnCard ? 0 : (op.ongoingCount ?? comp.ongoingLeaves);
+          const comp = (hideStatsOnCard || is4x3Op) ? null : TreeUtils.getCompletionStats(op.tree);
+          const ongoing = (hideStatsOnCard || is4x3Op) ? 0 : (op.ongoingCount ?? comp.ongoingLeaves);
           const statusPill = hideStatsOnCard
             ? ''
-            : !op.tree
-              ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold">⚪ 未錄製</span>`
-              : ongoing === 0
-                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">✅ 全收尾</span>`
-                : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold">⏳ ${ongoing}未收尾</span>`;
-          const compPct = (!hideStatsOnCard && op.tree && comp) ? comp.pct : 0;
+            : is4x3Op
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[9px] font-bold">🦁 終局表全解</span>`
+              : !op.tree
+                ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold">⚪ 未錄製</span>`
+                : ongoing === 0
+                  ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">✅ 全收尾</span>`
+                  : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-bold">⏳ ${ongoing}未收尾</span>`;
+          const compPct = (!hideStatsOnCard && !is4x3Op && op.tree && comp) ? comp.pct : 0;
           const compBarColor = compPct >= 100 ? 'bg-emerald-400' : compPct >= 60 ? 'bg-sky-400' : 'bg-amber-400';
           const meBenchTxt = (op.initial?.bench?.me || []).map((t) => Utils.getPieceIconHtml(t) || t).join('') || '無';
           const enBenchTxt = (op.initial?.bench?.enemy || []).map((t) => Utils.getPieceIconHtml(t) || t).join('') || '無';
@@ -16957,12 +16963,11 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li>修復 Fairy-SF 3 手必勝寫入崩潰（<code>Rules.makePassStep</code>）與運算中按鈕點擊防遺失，並修復「⏭ 未收尾」漏掃敵方回合／空分支與進度條 99% 上限</li>
-                  <li>桌機頂部工具列瘦身（方案 B）：常用按鈕常駐，收合為「🎨 顯示」與「📦 檔案」兩組下拉選單並移除「清空資料」</li>
-                  <li><strong>#4 必勝快取跨裝置同步</strong>：支援壓縮碼匯出／匯入、JSON 打包與隨雲端棋譜自動同步（手機與觀看版 0ms 秒讀）</li>
-                  <li><strong>#8 實戰免切錄製直接點敵手</strong>：輪到敵方可直接點「起點→終點」命中分支或無縫補錄／試走 AI 續算</li>
-                  <li><strong>#14 改招前新舊對比預覽 (Diff)</strong>：覆蓋既有路線前並排比較手數、分支數與收尾狀態，避免誤覆蓋</li>
-                  <li><strong>#19 更快殺法背景化＋斷點續掃＋跨次快取</strong>：關視窗不中斷、可暫停續掃、切換手數不再重複重算已驗證局面</li>
+                  <li><strong>🦁 4×3 純終局表模式</strong>：4×3 預設自動展開並即時跟隨全步精確手數排行（含 🎯 精簡同速並列步），全面省略 AI／補收尾／收尾健檢／未收尾追蹤，4×4 維持完整 Fairy-SF 與補收尾</li>
+                  <li><strong>棋盤格內手數熱力標記</strong>：4×3 點選任一己方／敵方棋子或備戰子，直接在目標格顯示我方視角勝敗手數（<code>+19p</code>／<code>0</code>／<code>-78p</code>）</li>
+                  <li><strong>📱 手機版極簡預覽與釘選棋盤</strong>：預設開啟「📌 釘盤」，4×3 手機版只留釘選棋盤與終局表預覽清單（移除重複執行正解與對手走哪步卡片），新增觸控 <code>👁️</code> 一鍵預覽箭頭</li>
+                  <li><strong>👥 多人對戰先／後手區＋4×3 敵先手骨架生成</strong>：共用單人開局不計統計，支援一鍵展開敵方前 5 強或全部第一手並自動接上我方最優應手</li>
+                  <li><strong>🏷️ 統一開局預設命名＋啟動預設跳 4×3 基礎開局</strong>：保留標準基礎開局尾綴、撞名自動補 <code>_#2</code>，並移除「已走軌跡」卡片讓版面更精簡</li>
                 </ul>
               </div>
 
