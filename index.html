@@ -8537,7 +8537,7 @@
               <a href="${Utils.escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 font-extrabold transition">↗ 新分頁開啟官方站</a>
             </div>
             <div class="w-full rounded-xl overflow-hidden border border-slate-700 bg-white" style="height:min(72vh,640px);">
-              <iframe src="${Utils.escapeHtml(iframeUrl)}" class="w-full h-full border-0" loading="eager" referrerpolicy="no-referrer"></iframe>
+              <iframe credentialless src="${Utils.escapeHtml(iframeUrl)}" class="w-full h-full border-0" loading="eager" referrerpolicy="no-referrer"></iframe>
             </div>
           </div>
         `;
@@ -8648,14 +8648,25 @@
         }
 
         if (!payload.ok) {
+          const isFetchErr = String(payload.error || '').toLowerCase().includes('fetch');
+          const authTipHtml = isFetchErr
+            ? '<div class="text-[10px] text-amber-200/95 leading-relaxed">💡 常見原因：Apps Script 剛加入 <code class="font-mono">UrlFetchApp</code> 尚未授權。請回到 Apps Script 編輯器，上方選 <b>doGet</b> 按一次 <b>▶ 執行</b> → 審查權限 → 允許，回來按重試即可！</div>'
+            : '';
+          const extUrl = posStr ? getEmbedUrl(posStr, false) : '';
           panel.innerHTML = `
             ${headerHtml}
             <div class="rounded-lg bg-rose-950/50 border border-rose-500/40 p-2 text-[11px] text-rose-200 space-y-1.5">
               <div>⚠️ ${Utils.escapeHtml(payload.error || '無法查詢此盤面')}</div>
-              ${posStr ? '<button type="button" id="tbFallbackEmbedBtn" class="w-full py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200">🌐 改用官方視窗檢視</button>' : ''}
+              ${authTipHtml}
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="tbRetryBtn" class="flex-1 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-[10px] font-extrabold text-emerald-100">🔄 重試查詢</button>
+                ${posStr ? `<button type="button" id="tbFallbackEmbedBtn" class="flex-1 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200">🌐 內嵌官方</button><a href="${Utils.escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 py-1 text-center rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-sky-200">↗ 開新分頁</a>` : ''}
+              </div>
             </div>
           `;
           bindHeaderEvents(panel, posStr);
+          const retryBtn = panel.querySelector('#tbRetryBtn');
+          if (retryBtn) retryBtn.onclick = () => refreshForCurrentPos(true);
           const fbBtn = panel.querySelector('#tbFallbackEmbedBtn');
           if (fbBtn && posStr) fbBtn.onclick = () => openEmbedModal(posStr);
           return;
