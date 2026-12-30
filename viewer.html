@@ -1179,6 +1179,12 @@
             <span id="fairySfReadyTag" class="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-200 shrink-0">MultiPV×3</span>
           </button>
 
+          <!-- 🦁 4×3 終局表全步輸贏排行（對接 dobutsu.brianhliou.com，顯示所有合法步精確幾手勝／和／敗） -->
+          <button id="runDobutsuTbBtn" type="button" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-amber-500/20 hover:from-emerald-500/35 hover:to-amber-500/35 border border-emerald-400/55 text-xs font-black text-emerald-100 transition flex items-center justify-between gap-2 shadow-sm">
+            <span class="flex items-center gap-1.5"><span>🦁</span><span>4×3 終局表・全步輸贏排行</span></span>
+            <span class="px-1.5 py-0.5 rounded-md bg-emerald-950/80 border border-emerald-400/45 text-[10px] font-extrabold text-emerald-200 shrink-0">精確手數</span>
+          </button>
+
           <!-- #4 Fairy-SF 核心數（Threads）與記憶體（Hash）選擇列 -->
           <div id="fairyPerfGroup" class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/65 border border-slate-800/85">
             <div id="fairyThreadsGroup" class="flex items-center gap-1">
@@ -1231,6 +1237,9 @@
 
           <!-- #8 同盤面跨開局自動補齊橫幅（僅編輯版） -->
           
+
+          <!-- 🦁 4×3 終局表全步排行結果區 -->
+          <div id="dobutsuTbPanel" class="hidden rounded-xl bg-emerald-950/35 border border-emerald-400/45 p-2.5 space-y-2"></div>
 
           <!-- AI 運算結果區 -->
           <div id="aiResultPanel" class="hidden rounded-xl bg-violet-950/45 border border-violet-400/40 p-2.5 space-y-2"></div>
@@ -8362,6 +8371,492 @@
     })();
 
     /*************************************************************************
+     * 5.8 DobutsuTablebase：4×3 終局表全步輸贏排行（接軌 dobutsu.brianhliou.com）
+     *************************************************************************/
+    const DobutsuTablebase = (() => {
+      const PUKA_TO_DOB = { K: 'L', W: 'E', D: 'G', T: 'C', G: 'R' };
+      const DOB_TO_PUKA = { L: 'K', E: 'W', G: 'D', C: 'T', R: 'G' };
+      const GAS_SNIPPET = `if (e && e.parameter && e.parameter.action === 'dobutsu') {
+  var pos = String(e.parameter.pos || 'S/gle/-c-/-C-/ELG/-');
+  var r = UrlFetchApp.fetch('https://dobutsu.brianhliou.com/api?pos=' + encodeURIComponent(pos), { muteHttpExceptions: true });
+  return ContentService.createTextOutput(r.getContentText()).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      const cache = new Map();
+      let panelOpen = false;
+      let autoFollow = true;
+      let activeReqSeq = 0;
+      let lastQueriedPos = '';
+      let lastRenderPayload = null;
+
+      function stateToDobutsuPos(board, bench, sideStr, cols, rows) {
+        if (cols !== 4 || rows !== 3) {
+          return { ok: false, reason: '僅支援 4×3 棋盤（目前為 ' + cols + '×' + rows + '）' };
+        }
+        const counts = { K: 0, W: 0, D: 0, TG: 0 };
+        let hasMeK = false;
+        let hasEnK = false;
+        const grid = [
+          ['-', '-', '-'],
+          ['-', '-', '-'],
+          ['-', '-', '-'],
+          ['-', '-', '-']
+        ];
+        for (const p of (board || [])) {
+          if (!p || !PUKA_TO_DOB[p.type]) continue;
+          const r = 3 - p.x;
+          const f = 2 - p.y;
+          if (r < 0 || r > 3 || f < 0 || f > 2) continue;
+          const ch = PUKA_TO_DOB[p.type];
+          grid[r][f] = p.side === 'me' ? ch : ch.toLowerCase();
+          if (p.type === 'K') {
+            counts.K++;
+            if (p.side === 'me') hasMeK = true;
+            else hasEnK = true;
+          } else if (p.type === 'W') counts.W++;
+          else if (p.type === 'D') counts.D++;
+          else counts.TG++;
+        }
+        if (!hasMeK || !hasEnK) {
+          return { ok: false, reason: '此盤面已決出勝負（王已被吃）' };
+        }
+        const handChars = [];
+        for (const t of (bench?.me || [])) {
+          const base = t === 'G' ? 'T' : t;
+          if (!PUKA_TO_DOB[base]) continue;
+          handChars.push(PUKA_TO_DOB[base]);
+          if (base === 'W') counts.W++;
+          else if (base === 'D') counts.D++;
+          else if (base === 'T') counts.TG++;
+        }
+        for (const t of (bench?.enemy || [])) {
+          const base = t === 'G' ? 'T' : t;
+          if (!PUKA_TO_DOB[base]) continue;
+          handChars.push(PUKA_TO_DOB[base].toLowerCase());
+          if (base === 'W') counts.W++;
+          else if (base === 'D') counts.D++;
+          else if (base === 'T') counts.TG++;
+        }
+        if (counts.K !== 2 || counts.W !== 2 || counts.D !== 2 || counts.TG !== 2) {
+          return { ok: false, reason: '此盤面非標準 8 子配置（需 2王 2鯨 2豚 2龜/金）' };
+        }
+        const sideCh = sideStr === 'enemy' ? 'G' : 'S';
+        const handStr = handChars.length > 0 ? handChars.join('') : '-';
+        const pos = `${sideCh}/${grid[0].join('')}/${grid[1].join('')}/${grid[2].join('')}/${grid[3].join('')}/${handStr}`;
+        return { ok: true, pos };
+      }
+
+      function parseDobutsuMoveToPuka(moveStr, board, sideStr) {
+        const s = String(moveStr || '').trim();
+        const dropM = /^([EGC])\*([abc])([1-4])$/.exec(s);
+        if (dropM) {
+          const piece = DOB_TO_PUKA[dropM[1]];
+          const file = 'abc'.indexOf(dropM[2]);
+          const rank = Number(dropM[3]) - 1;
+          const tx = 3 - rank;
+          const ty = 2 - file;
+          return { side: sideStr, action: 'drop', piece, to: [tx, ty], capture: null, promote: false };
+        }
+        const stepM = /^([LEGCR])([abc])([1-4])([-x])([abc])([1-4])(\+)?$/.exec(s);
+        if (stepM) {
+          const piece = DOB_TO_PUKA[stepM[1]];
+          const f1 = 'abc'.indexOf(stepM[2]);
+          const r1 = Number(stepM[3]) - 1;
+          const f2 = 'abc'.indexOf(stepM[5]);
+          const r2 = Number(stepM[6]) - 1;
+          const fx = 3 - r1;
+          const fy = 2 - f1;
+          const tx = 3 - r2;
+          const ty = 2 - f2;
+          const target = Rules.getPieceAt(board, tx, ty);
+          const promote = Boolean(stepM[7]) || (piece === 'T' && ((sideStr === 'me' && tx === 3) || (sideStr === 'enemy' && tx === 0)));
+          return {
+            side: sideStr,
+            action: 'move',
+            piece,
+            from: [fx, fy],
+            to: [tx, ty],
+            capture: target ? target.type : null,
+            promote
+          };
+        }
+        return null;
+      }
+
+      function getEmbedUrl(posStr, embed = true) {
+        const base = 'https://dobutsu.brianhliou.com/?pos=' + encodeURIComponent(posStr);
+        return embed ? `${base}&embed=1` : base;
+      }
+
+      function openEmbedModal(posStr) {
+        const iframeUrl = getEmbedUrl(posStr, true);
+        const extUrl = getEmbedUrl(posStr, false);
+        const bodyHtml = `
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+              <span>已同步當前 4×3 盤面：<code class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-emerald-300 font-mono">${Utils.escapeHtml(posStr)}</code></span>
+              <a href="${Utils.escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 font-extrabold transition">↗ 新分頁開啟官方站</a>
+            </div>
+            <div class="w-full rounded-xl overflow-hidden border border-slate-700 bg-white" style="height:min(72vh,640px);">
+              <iframe src="${Utils.escapeHtml(iframeUrl)}" class="w-full h-full border-0" loading="eager" referrerpolicy="no-referrer"></iframe>
+            </div>
+          </div>
+        `;
+        Modals.openModal(
+          '🦁 Dōbutsu Shōgi 官方終局表（即時同步盤面）',
+          bodyHtml,
+          `<button type="button" id="closeDobutsuEmbedBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">關閉</button>`
+        );
+        const closeBtn = document.getElementById('closeDobutsuEmbedBtn');
+        if (closeBtn) closeBtn.onclick = Modals.closeModal;
+      }
+
+      async function queryApi(posStr) {
+        if (cache.has(posStr)) return { ok: true, data: cache.get(posStr), fromCache: true };
+        const baseUrl = String(Store.state.cloudUrl || Config.DEFAULT_CLOUD_URL || '').trim();
+        if (!baseUrl) {
+          return { ok: false, needsGasUpdate: true, posStr, error: '尚未設定雲端 GAS 網址' };
+        }
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        const url = `${baseUrl}${sep}action=dobutsu&pos=${encodeURIComponent(posStr)}`;
+        try {
+          const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (Array.isArray(data) || (data && Array.isArray(data.openings))) {
+            return { ok: false, needsGasUpdate: true, posStr };
+          }
+          if (data && data.error) {
+            return { ok: false, posStr, error: String(data.error) };
+          }
+          if (data && data.value && Array.isArray(data.moves)) {
+            if (cache.size > 400) {
+              const firstKey = cache.keys().next().value;
+              if (firstKey !== undefined) cache.delete(firstKey);
+            }
+            cache.set(posStr, data);
+            return { ok: true, data, fromCache: false };
+          }
+          return { ok: false, needsGasUpdate: true, posStr };
+        } catch (err) {
+          return { ok: false, posStr, error: err && err.message ? err.message : String(err) };
+        }
+      }
+
+      function renderPanel(payload) {
+        const panel = document.getElementById('dobutsuTbPanel');
+        if (!panel) return;
+        lastRenderPayload = payload;
+        if (!panelOpen || !payload) {
+          panel.classList.add('hidden');
+          return;
+        }
+        panel.classList.remove('hidden');
+
+        const posStr = payload.posStr || '';
+        const headerHtml = `
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs font-black text-emerald-200 truncate">🦁 4×3 終局表全步排行</span>
+              ${payload.fromCache ? '<span class="px-1.5 py-0.2 rounded bg-teal-500/20 border border-teal-400/40 text-teal-200 text-[9px] font-bold shrink-0">快取</span>' : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="tbAutoFollowBtn" title="切換自動跟隨棋盤步數更新" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
+                autoFollow
+                  ? 'bg-emerald-500/25 border-emerald-400/55 text-emerald-100'
+                  : 'bg-slate-900 border-slate-700 text-slate-400'
+              }">🔄 ${autoFollow ? '跟隨中' : '手動'}</button>
+              ${posStr ? '<button type="button" id="tbOpenEmbedBtn" title="用內嵌視窗檢視官方互動終局表" class="px-1.5 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200 transition">🌐 官方</button>' : ''}
+              <button type="button" id="tbCloseBtn" class="px-1 text-xs text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+          </div>
+        `;
+
+        if (payload.loading) {
+          panel.innerHTML = `${headerHtml}<div class="py-3 text-center text-xs font-bold text-emerald-200 animate-pulse">⏳ 正在查詢 2.14 億終局表每步精確輸贏...</div>`;
+          bindHeaderEvents(panel, posStr);
+          return;
+        }
+
+        if (payload.needsGasUpdate) {
+          panel.innerHTML = `
+            ${headerHtml}
+            <div class="rounded-lg bg-amber-950/60 border border-amber-400/50 p-2 space-y-2">
+              <div class="text-[11px] font-extrabold text-amber-200">🔧 雲端 GAS 尚未加入 5 行終局表轉發碼</div>
+              <div class="text-[10px] text-slate-300 leading-relaxed">在你原本的 Google Apps Script <code class="text-amber-200">doGet(e)</code> 最前面貼上這 5 行並重新部署，本區就會直接用海洋棋座標列出所有合法步的精確輸贏手數：</div>
+              <pre class="p-2 rounded bg-slate-950 border border-slate-800 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">${Utils.escapeHtml(GAS_SNIPPET)}</pre>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="tbCopyGasSnippetBtn" class="flex-1 py-1.5 px-2 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/55 text-[11px] font-black text-amber-100 transition">📋 複製 5 行 GAS 碼</button>
+                ${posStr ? '<button type="button" id="tbFallbackEmbedBtn" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/55 text-[11px] font-black text-emerald-100 transition">🦁 先用內嵌官方看這盤</button>' : ''}
+              </div>
+            </div>
+          `;
+          bindHeaderEvents(panel, posStr);
+          const cpBtn = panel.querySelector('#tbCopyGasSnippetBtn');
+          if (cpBtn) {
+            cpBtn.onclick = async () => {
+              try {
+                await navigator.clipboard.writeText(GAS_SNIPPET);
+                Utils.showToast('✅ 已複製 5 行 GAS 轉發碼！貼進 doGet(e) 最前面並重新部署即可');
+              } catch (_) {
+                Utils.showToast('請手動全選上方程式碼複製', 'warn');
+              }
+            };
+          }
+          const fbBtn = panel.querySelector('#tbFallbackEmbedBtn');
+          if (fbBtn && posStr) fbBtn.onclick = () => openEmbedModal(posStr);
+          return;
+        }
+
+        if (!payload.ok) {
+          panel.innerHTML = `
+            ${headerHtml}
+            <div class="rounded-lg bg-rose-950/50 border border-rose-500/40 p-2 text-[11px] text-rose-200 space-y-1.5">
+              <div>⚠️ ${Utils.escapeHtml(payload.error || '無法查詢此盤面')}</div>
+              ${posStr ? '<button type="button" id="tbFallbackEmbedBtn" class="w-full py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200">🌐 改用官方視窗檢視</button>' : ''}
+            </div>
+          `;
+          bindHeaderEvents(panel, posStr);
+          const fbBtn = panel.querySelector('#tbFallbackEmbedBtn');
+          if (fbBtn && posStr) fbBtn.onclick = () => openEmbedModal(posStr);
+          return;
+        }
+
+        const data = payload.data;
+        const board = payload.board;
+        const turnSide = data.side === 'G' ? 'enemy' : 'me';
+        const isMeTurn = turnSide === 'me';
+        const moverName = isMeTurn ? '🔵 輪我方' : '🟠 輪敵方';
+        const v = data.value || {};
+        const dtm = Number(v.dtm) || 0;
+        const fullMoves = v.result === 'win' ? Math.max(1, Math.ceil(dtm / 2)) : Math.max(1, Math.floor(dtm / 2));
+
+        let verdictCls = 'bg-slate-800/80 border-slate-600 text-slate-200';
+        let verdictTxt = `${moverName}・雙方最佳應對和局`;
+        if (v.result === 'win') {
+          if (isMeTurn) {
+            verdictCls = 'bg-emerald-500/20 border-emerald-400/55 text-emerald-100';
+            verdictTxt = `🏆 ${moverName}：我方必勝（${dtm} ply・${fullMoves} 手勝）`;
+          } else {
+            verdictCls = 'bg-rose-500/20 border-rose-400/55 text-rose-100';
+            verdictTxt = `⚠️ ${moverName}：敵方必勝（${dtm} ply・${fullMoves} 手）`;
+          }
+        } else if (v.result === 'loss') {
+          if (isMeTurn) {
+            verdictCls = 'bg-rose-500/20 border-rose-400/55 text-rose-100';
+            verdictTxt = `🔴 ${moverName}：我方必敗（最長抵抗 ${dtm} ply・${fullMoves} 手）`;
+          } else {
+            verdictCls = 'bg-emerald-500/20 border-emerald-400/55 text-emerald-100';
+            verdictTxt = `🏆 ${moverName}：我方必勝（敵方最長撐 ${dtm} ply・${fullMoves} 手）`;
+          }
+        }
+
+        const parsedMoves = (data.moves || []).map((m, idx) => {
+          const mv = parseDobutsuMoveToPuka(m.move, board, turnSide);
+          const stepObj = mv ? Rules.formatMoveToStep(turnSide, mv) : null;
+          return {
+            idx,
+            raw: m.move,
+            result: m.result,
+            dtm: Number(m.dtm) || 0,
+            isTerminal: !m.to,
+            mv,
+            label: stepObj ? stepObj.label : m.move
+          };
+        });
+
+        const groups = [
+          {
+            kind: 'win',
+            title: isMeTurn ? '必勝（最快殺在前）' : '敵方必勝（敵最快殺在前）',
+            titleCls: isMeTurn ? 'text-emerald-300' : 'text-rose-300',
+            badgeCls: isMeTurn ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100' : 'bg-rose-500/25 border-rose-400/50 text-rose-100',
+            arrowColor: isMeTurn ? '#34d399' : '#fb7185',
+            items: parsedMoves.filter((x) => x.result === 'win').sort((a, b) => a.dtm - b.dtm)
+          },
+          {
+            kind: 'draw',
+            title: '和局',
+            titleCls: 'text-slate-300',
+            badgeCls: 'bg-slate-700/80 border-slate-500/60 text-slate-200',
+            arrowColor: '#94a3b8',
+            items: parsedMoves.filter((x) => x.result === 'draw')
+          },
+          {
+            kind: 'loss',
+            title: isMeTurn ? '必敗（最長抵抗在前）' : '我方必勝（敵最長抵抗在前）',
+            titleCls: isMeTurn ? 'text-rose-300' : 'text-emerald-300',
+            badgeCls: isMeTurn ? 'bg-rose-500/25 border-rose-400/50 text-rose-100' : 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100',
+            arrowColor: isMeTurn ? '#fb7185' : '#34d399',
+            items: parsedMoves.filter((x) => x.result === 'loss').sort((a, b) => b.dtm - a.dtm)
+          }
+        ];
+
+        const moveByIdx = new Map(parsedMoves.map((x) => [x.idx, x]));
+        const groupsHtml = groups.filter((g) => g.items.length > 0).map((g) => {
+          const rows = g.items.map((item) => {
+            let badgeTxt = '和局';
+            if (g.kind === 'win') {
+              badgeTxt = item.isTerminal ? `#${item.dtm} 絕殺` : `${item.dtm}p · ${Math.ceil(item.dtm / 2)}手`;
+            } else if (g.kind === 'loss') {
+              badgeTxt = `${item.dtm}p · ${Math.max(1, Math.floor(item.dtm / 2))}手`;
+            }
+            const recordBtnHtml = (!Config.READ_ONLY_MODE && item.mv)
+              ? `<button type="button" data-tb-rec="${item.idx}" class="tb-rec-btn px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/45 text-[9px] font-extrabold text-sky-100 shrink-0 transition" title="將這步直接錄入決策樹">✨錄</button>`
+              : '';
+            return `
+              <div data-tb-idx="${item.idx}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-slate-950/75 hover:bg-slate-900 border border-slate-800 hover:border-emerald-400/50 cursor-pointer transition">
+                <div class="min-w-0 flex items-center gap-1.5">
+                  <span class="text-[11px] font-extrabold text-slate-100 truncate">${Utils.escapeHtml(item.label)}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${g.badgeCls}">${badgeTxt}</span>
+                  ${recordBtnHtml}
+                </div>
+              </div>
+            `;
+          }).join('');
+          return `
+            <div class="space-y-1">
+              <div class="text-[10px] font-black tracking-wide uppercase ${g.titleCls}">${g.title} · ${g.items.length}</div>
+              <div class="space-y-1">${rows}</div>
+            </div>
+          `;
+        }).join('');
+
+        const onePlyNote = (v.result === 'win' && dtm === 1)
+          ? '<div class="text-[10px] text-amber-200/90 bg-amber-950/40 border border-amber-500/30 rounded-lg px-2 py-1">ℹ️ 此盤面已有 1 步絕殺，終局表僅列出直接獲勝步。</div>'
+          : '';
+
+        panel.innerHTML = `
+          ${headerHtml}
+          <div class="px-2.5 py-1.5 rounded-lg border text-xs font-black ${verdictCls}">${verdictTxt}</div>
+          <div class="text-[10px] text-slate-400">點任一步直接於棋盤試走（懸停預覽箭頭${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
+          <div class="space-y-2 max-h-72 overflow-y-auto pr-0.5">${groupsHtml}</div>
+          ${onePlyNote}
+        `;
+
+        bindHeaderEvents(panel, posStr);
+
+        panel.querySelectorAll('.tb-move-row').forEach((row) => {
+          const item = moveByIdx.get(Number(row.dataset.tbIdx));
+          const color = row.dataset.tbColor || '#34d399';
+          if (!item || !item.mv) return;
+          row.onmouseenter = () => {
+            const curP = Store.computePosition(false);
+            if (!curP) return;
+            Store.state.hoverPreview = { ...item.mv, color };
+            UI.applyHoverOriginHighlight(item.mv.from || null);
+            UI.drawBoardArrows(curP);
+          };
+          row.onmouseleave = () => {
+            const curP = Store.computePosition(false);
+            Store.state.hoverPreview = null;
+            UI.applyHoverOriginHighlight(null);
+            if (curP) UI.drawBoardArrows(curP);
+          };
+          row.onclick = (e) => {
+            if (e.target && e.target.closest('.tb-rec-btn')) return;
+            Store.state.hoverPreview = null;
+            UI.applyHoverOriginHighlight(null);
+            Store.commitSandboxMove(item.mv, { skipAutoAi: true });
+          };
+        });
+
+        panel.querySelectorAll('.tb-rec-btn').forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const item = moveByIdx.get(Number(btn.dataset.tbRec));
+            if (!item || !item.mv) return;
+            Store.state.hoverPreview = null;
+            UI.applyHoverOriginHighlight(null);
+            Store.commitRecordedMove(item.mv);
+          };
+        });
+      }
+
+      function bindHeaderEvents(panel, posStr) {
+        const closeBtn = panel.querySelector('#tbCloseBtn');
+        if (closeBtn) {
+          closeBtn.onclick = () => {
+            panelOpen = false;
+            lastQueriedPos = '';
+            panel.classList.add('hidden');
+          };
+        }
+        const followBtn = panel.querySelector('#tbAutoFollowBtn');
+        if (followBtn) {
+          followBtn.onclick = () => {
+            autoFollow = !autoFollow;
+            if (lastRenderPayload) renderPanel(lastRenderPayload);
+            if (autoFollow) refreshForCurrentPos(true);
+          };
+        }
+        const embedBtn = panel.querySelector('#tbOpenEmbedBtn');
+        if (embedBtn && posStr) {
+          embedBtn.onclick = () => openEmbedModal(posStr);
+        }
+      }
+
+      async function refreshForCurrentPos(force = false) {
+        const posInfo = Store.computePosition(false);
+        if (!posInfo) return;
+        const conv = stateToDobutsuPos(posInfo.board, posInfo.bench, posInfo.turnSide, posInfo.cols, posInfo.rows);
+        if (!conv.ok) {
+          lastQueriedPos = '';
+          renderPanel({ ok: false, error: conv.reason, posStr: '' });
+          return;
+        }
+        if (!force && conv.pos === lastQueriedPos && lastRenderPayload && lastRenderPayload.ok) {
+          return;
+        }
+        lastQueriedPos = conv.pos;
+        const reqSeq = ++activeReqSeq;
+        if (!cache.has(conv.pos)) {
+          renderPanel({ loading: true, posStr: conv.pos });
+        }
+        const res = await queryApi(conv.pos);
+        if (reqSeq !== activeReqSeq || !panelOpen) return;
+        renderPanel({
+          ...res,
+          posStr: conv.pos,
+          board: posInfo.board.map((p) => ({ ...p }))
+        });
+      }
+
+      function openAndQuery() {
+        panelOpen = true;
+        if (UI.isMobileViewport()) UI.setMobileAiExpanded(true);
+        refreshForCurrentPos(true);
+      }
+
+      function onBoardPositionChanged(posInfo) {
+        const btn = document.getElementById('runDobutsuTbBtn');
+        const is4x3 = Boolean(posInfo && posInfo.cols === 4 && posInfo.rows === 3);
+        if (btn) btn.classList.toggle('hidden', !is4x3);
+        if (!is4x3 && panelOpen) {
+          const panel = document.getElementById('dobutsuTbPanel');
+          if (panel) panel.classList.add('hidden');
+          return;
+        }
+        if (panelOpen && autoFollow && is4x3) {
+          refreshForCurrentPos(false);
+        }
+      }
+
+      return {
+        stateToDobutsuPos,
+        parseDobutsuMoveToPuka,
+        openAndQuery,
+        openEmbedModal,
+        refreshForCurrentPos,
+        onBoardPositionChanged,
+        isOpen: () => panelOpen,
+        GAS_SNIPPET
+      };
+    })();
+
+    /*************************************************************************
      * 6. Store：全域狀態、復原快照 (Undo)、O(1) 轉位快取與衝突保護雲端同步
      *************************************************************************/
     const Store = {
@@ -12247,6 +12742,7 @@
         }
 
         UI.renderBoardQuickActionBar(pos);
+        if (typeof DobutsuTablebase !== 'undefined') DobutsuTablebase.onBoardPositionChanged(pos);
         requestAnimationFrame(() => UI.drawBoardArrows(pos));
       },
 
@@ -17035,6 +17531,10 @@
         bindClick('runFairySfBtn', () => {
           Store.state.aiDismissedHash = null;
           if (typeof FairyEngine !== 'undefined') FairyEngine.runSearch();
+        });
+
+        bindClick('runDobutsuTbBtn', () => {
+          if (typeof DobutsuTablebase !== 'undefined') DobutsuTablebase.openAndQuery();
         });
 
         document.querySelectorAll('#aiDepthBtns .ai-depth-btn').forEach((btn) => {
