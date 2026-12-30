@@ -3379,9 +3379,56 @@
 
         // 本核心內的已證明必勝快取（key = 53-bit canonical hash -> { cHi, cLo, bestMove, matePlies, winType, cols, rows }）
         const localProven = new Map();
+        const staticProven = new Map(); // 唯讀內建 4x3 終局最佳解表（不寫入 IndexedDB / 雲端，不佔 MAX_LOCAL_PROVEN 配額）
         const MAX_LOCAL_PROVEN = 60000;
 
+        function getProvenEntry(key) {
+          const sp = staticProven.get(key);
+          const lp = localProven.get(key);
+          if (!sp) return lp;
+          if (!lp) return sp;
+          return lp.matePlies < sp.matePlies ? lp : sp;
+        }
+
+        function hasProvenEntry(key) {
+          return staticProven.has(key) || localProven.has(key);
+        }
+
+        function importStaticProvenBuffer(buf) {
+          if (!buf || buf.byteLength < 8) return 0;
+          const bytes = new Uint8Array(buf);
+          if (bytes[0] !== 0x50 || bytes[1] !== 0x50 || bytes[2] !== 0x57 || bytes[3] !== 0x32) return 0;
+          const dv = new DataView(buf);
+          const count = dv.getUint32(4, true);
+          if (buf.byteLength < 8 + count * 11) return 0;
+          let added = 0;
+          for (let i = 0; i < count; i++) {
+            const p = 8 + i * 11;
+            const meta = dv.getUint32(p, true);
+            const cHi = meta & 0x1fffff;
+            const wt = (meta >>> 21) & 1;
+            const cols = ((meta >>> 22) & 7) || 4;
+            const rows = ((meta >>> 25) & 7) || 3;
+            const cLo = dv.getUint32(p + 4, true);
+            const bestMove = dv.getUint16(p + 8, true);
+            const matePlies = dv.getUint8(p + 10);
+            const key = cHi * 4294967296 + cLo;
+            const prev = staticProven.get(key);
+            if (!prev || matePlies < prev.matePlies) {
+              staticProven.set(key, {
+                cHi, cLo, bestMove, matePlies,
+                winType: wt === 1 ? 'goal' : 'capture',
+                cols, rows
+              });
+              if (!prev) added++;
+            }
+          }
+          return added;
+        }
+
         function mergeLocalProvenEntry(key, entry) {
+          const sp = staticProven.get(key);
+          if (sp && sp.matePlies <= entry.matePlies) return false;
           const prev = localProven.get(key);
           // 嚴格遞減不變量：僅當新殺法「嚴格更短」時才覆蓋，數學保證永不形成循環！
           if (prev && prev.matePlies <= entry.matePlies) return false;
@@ -4064,7 +4111,7 @@
         function probeAnyBestMove(pos, tables, useDfpn) {
           const cKey = computeCanonical(pos);
           const mir = _cMirrored;
-          const prov = localProven.get(cKey);
+          const prov = getProvenEntry(cKey);
           if (prov && prov.bestMove) {
             const mv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
             if (isMoveLegalInPos(pos, mv, tables)) return mv;
@@ -4169,7 +4216,7 @@
             }
             const cKey = computeCanonical(pos);
             const mir = _cMirrored;
-            const prov = localProven.get(cKey);
+            const prov = getProvenEntry(cKey);
             if (prov && prov.bestMove) {
               const mv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
               if (isMoveLegalInPos(pos, mv, tables)) return mv;
@@ -4322,7 +4369,7 @@
                 }
                 const cKey = computeCanonical(pos);
                 const mir = _cMirrored;
-                const ent = harvested.get(cKey) || localProven.get(cKey);
+                const ent = harvested.get(cKey) || getProvenEntry(cKey);
                 if (!ent || !ent.bestMove) break;
                 const mv = mir ? mirrorPackedMove(ent.bestMove, tables.mirrorSq) : ent.bestMove;
                 if (!isMoveLegalInPos(pos, mv, tables)) break;
@@ -4340,7 +4387,7 @@
                   const em = mb[i];
                   makeMove(pos, em);
                   const ck = computeCanonical(pos);
-                  const ent = harvested.get(ck) || localProven.get(ck);
+                  const ent = harvested.get(ck) || getProvenEntry(ck);
                   const pl = ent ? ent.matePlies : (findImmediateWin(pos, tables) ? 1 : 0);
                   unmakeMove(pos, em);
                   if (pl > maxPlies) {
@@ -4450,7 +4497,7 @@
             const cHi = _cHi, cLo = _cLo, mir = _cMirrored;
 
             if (isOr) {
-              const prov = localProven.get(cKey);
+              const prov = getProvenEntry(cKey);
               if (prov && prov.bestMove) {
                 const mv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
                 if (isMoveLegalInPos(pos, mv, tables)) {
@@ -4525,7 +4572,7 @@
                   const chSlot = dfProbe(_cHi, _cLo);
                   if (chSlot >= 0) {
                     cPn[i] = dfPn[chSlot]; cDn[i] = dfDn[chSlot]; cSoft[i] = 0;
-                  } else if (!isOr && localProven.has(chKey)) {
+                  } else if (!isOr && hasProvenEntry(chKey)) {
                     cPn[i] = 0; cDn[i] = DFPN_INF; cSoft[i] = 0;
                   } else {
                     const chImm = findImmediateWin(pos, tables);
@@ -4767,7 +4814,7 @@
 
             const cKey = computeCanonical(pos);
             const mir = _cMirrored;
-            const prov = localProven.get(cKey);
+            const prov = getProvenEntry(cKey);
             if (prov && prov.bestMove) {
               const pmv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
               if (isMoveLegalInPos(pos, pmv, tables)) {
@@ -5094,7 +5141,7 @@
             const cHi = _cHi, cLo = _cLo, mir = _cMirrored;
 
             // 直接命中已證明必勝快取
-            const prov = localProven.get(cKey);
+            const prov = getProvenEntry(cKey);
             if (prov && prov.bestMove) {
               const pmv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
               if (isMoveLegalInPos(pos, pmv, tables)) {
@@ -5385,7 +5432,7 @@
           // 0ms 秒查必勝快取
           const rootCKey = computeCanonical(pos);
           const rootMir = _cMirrored;
-          const rootProv = localProven.get(rootCKey);
+          const rootProv = getProvenEntry(rootCKey);
           if (rootProv && rootProv.bestMove && rootProv.matePlies <= maxDepth) {
             const pmv = rootMir ? mirrorPackedMove(rootProv.bestMove, tables.mirrorSq) : rootProv.bestMove;
             if (isMoveLegalInPos(pos, pmv, tables)) {
@@ -5575,7 +5622,7 @@
               }
               const ck = computeCanonical(pos);
               const mir = _cMirrored;
-              const ent = tt.get(ck) || localProven.get(ck);
+              const ent = tt.get(ck) || getProvenEntry(ck);
               if (!ent || !ent.bestMove) break;
               const nmv = mir ? mirrorPackedMove(ent.bestMove, tables.mirrorSq) : ent.bestMove;
               if (!isMoveLegalInPos(pos, nmv, tables)) break;
@@ -5680,7 +5727,7 @@
             const cKey = computeCanonical(pos);
             const cHi = _cHi, cLo = _cLo, mir = _cMirrored;
 
-            const prov = localProven.get(cKey);
+            const prov = getProvenEntry(cKey);
             if (prov && prov.bestMove) {
               const pmv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
               if (isMoveLegalInPos(pos, pmv, tables)) {
@@ -5823,7 +5870,7 @@
             const cKey = computeCanonical(pos);
             const cHi = _cHi, cLo = _cLo, mir = _cMirrored;
 
-            const prov = localProven.get(cKey);
+            const prov = getProvenEntry(cKey);
             if (prov && prov.bestMove) {
               const pmv = mir ? mirrorPackedMove(prov.bestMove, tables.mirrorSq) : prov.bestMove;
               if (isMoveLegalInPos(pos, pmv, tables)) {
@@ -6116,12 +6163,12 @@
 
         // 0ms 秒查必勝攻略快取並還原完整「最強抵抗」主變線
         function lookupProvenFromCache(board, bench, sideStr, cols, rows) {
-          if (localProven.size === 0) return null;
+          if (localProven.size === 0 && staticProven.size === 0) return null;
           const tables = getTables(cols, rows);
           const pos = createFastPos(board, bench, sideStr, cols, rows);
           const rootKey = computeCanonical(pos);
           const rootMir = _cMirrored;
-          const rootEntry = localProven.get(rootKey);
+          const rootEntry = getProvenEntry(rootKey);
           if (!rootEntry || !rootEntry.bestMove) return null;
 
           const firstMv = rootMir ? mirrorPackedMove(rootEntry.bestMove, tables.mirrorSq) : rootEntry.bestMove;
@@ -6136,7 +6183,7 @@
           let reachedWin = false;
           let verifiedWinType = rootEntry.winType || 'capture';
 
-          for (let step = 0; step < 36; step++) {
+          for (let step = 0; step < 90; step++) {
             const h = getPosHash(pos);
             if (seen.has(h)) break;
             seen.add(h);
@@ -6153,7 +6200,7 @@
               }
               const ck = computeCanonical(pos);
               const mir = _cMirrored;
-              const ent = localProven.get(ck);
+              const ent = getProvenEntry(ck);
               if (!ent || !ent.bestMove) break;
               const mv = mir ? mirrorPackedMove(ent.bestMove, tables.mirrorSq) : ent.bestMove;
               if (!isMoveLegalInPos(pos, mv, tables)) break;
@@ -6172,7 +6219,7 @@
                 const em = moveBuf[i];
                 makeMove(pos, em);
                 const ck = computeCanonical(pos);
-                const ent = localProven.get(ck);
+                const ent = getProvenEntry(ck);
                 const pl = ent ? ent.matePlies : (findImmediateWin(pos, tables) ? 1 : 0);
                 unmakeMove(pos, em);
                 if (pl > maxPlies) {
@@ -6207,7 +6254,7 @@
             engineMode: 'cache',
             solverTag: 'cache',
             fromCache: true,
-            provenCacheSize: localProven.size
+            provenCacheSize: localProven.size + staticProven.size
           };
         }
 
@@ -6289,8 +6336,11 @@
           clearTT,
           getTTSize,
           clearLocalProven,
-          getProvenSize: () => localProven.size,
+          getProvenSize: () => localProven.size + staticProven.size,
+          getLocalProvenSize: () => localProven.size,
+          getStaticProvenSize: () => staticProven.size,
           importProvenBatch,
+          importStaticProvenBuffer,
           exportProvenBatch,
           encodeExternalProvenPv,
           lookupProvenFromCache,
@@ -6376,6 +6426,8 @@
       };
 
       const mainCore = createAiEngineCore(Config.MATE_SCORE);
+      let staticProvenRawBuffer = null;
+      let staticProvenLoadPromise = null;
       let pvsWorker = null;
       let dfpnWorker = null;
       let workerBlobUrl = null;
@@ -6420,6 +6472,42 @@
         }
       }
 
+      function seedStaticProvenToWorker(w) {
+        if (!w || !staticProvenRawBuffer) return;
+        try {
+          const copy = staticProvenRawBuffer.slice(0);
+          w.postMessage({ type: 'seedStaticProven', buf: copy }, [copy]);
+        } catch (_) {}
+      }
+
+      async function loadStaticProvenPack(url = './engine/proven_4x3_optimal.bin') {
+        if (staticProvenLoadPromise) return staticProvenLoadPromise;
+        staticProvenLoadPromise = (async () => {
+          try {
+            if (typeof fetch !== 'function') return 0;
+            const res = await fetch(url, { cache: 'force-cache' });
+            if (!res.ok) return 0;
+            const buf = await res.arrayBuffer();
+            const added = mainCore.importStaticProvenBuffer(buf);
+            if (added > 0) {
+              staticProvenRawBuffer = buf;
+              if (pvsWorker && !pvsBusy) seedStaticProvenToWorker(pvsWorker);
+              if (dfpnWorker && !dfpnBusy) seedStaticProvenToWorker(dfpnWorker);
+              if (typeof UI !== 'undefined' && typeof UI.updateProvenCacheBadge === 'function') {
+                UI.updateProvenCacheBadge();
+              }
+              if (typeof UI !== 'undefined' && typeof UI.renderRightPanel === 'function') {
+                UI.renderRightPanel();
+              }
+            }
+            return added;
+          } catch (_) {
+            return 0;
+          }
+        })();
+        return staticProvenLoadPromise;
+      }
+
       function ingestProvenBatch(batch) {
         if (!Array.isArray(batch) || batch.length === 0) return 0;
         const added = mainCore.importProvenBatch(batch);
@@ -6434,6 +6522,8 @@
       }
 
       async function hydrateProvenCacheFromDB() {
+        // 非阻塞載入內建 4×3 數學終局最佳解表（0ms 秒讀，不佔 IndexedDB 與雲端空間）
+        loadStaticProvenPack();
         try {
           const rows = await ProvenDB.loadAll();
           if (!rows || rows.length === 0) return 0;
@@ -6493,6 +6583,10 @@
               core.importProvenBatch(msg.batch || []);
               return;
             }
+            if (msg.type === 'seedStaticProven') {
+              core.importStaticProvenBuffer(msg.buf);
+              return;
+            }
             if (msg.type === 'search') {
               try {
                 const out = core.searchSyncToDepth(
@@ -6526,7 +6620,10 @@
           const url = ensureWorkerBlobUrl();
           if (!url) return null;
           const w = new Worker(url);
-          if (mainCore.getProvenSize() > 0) {
+          if (staticProvenRawBuffer) {
+            seedStaticProvenToWorker(w);
+          }
+          if (mainCore.getLocalProvenSize() > 0) {
             try { w.postMessage({ type: 'seedProven', batch: mainCore.exportProvenBatch() }); } catch (_) {}
           }
           if (role === 'dfpn') dfpnWorker = w;
@@ -7335,8 +7432,11 @@
         decodeProvenBase64,
         importProvenPayload,
         hydrateProvenCacheFromDB,
+        loadStaticProvenPack,
         clearProvenCache,
         getProvenCacheSize: () => mainCore.getProvenSize(),
+        getLocalProvenSize: () => mainCore.getLocalProvenSize(),
+        getStaticProvenSize: () => mainCore.getStaticProvenSize(),
         cancelActiveSearch,
         clearPersistentTT,
         getWorkerStatus: () => (workerDisabled ? 'fallback' : 'worker'),
@@ -12476,9 +12576,14 @@
         const badge = document.getElementById('provenCacheBadge');
         if (!badge) return;
         const cnt = FastAI.getProvenCacheSize();
+        const staticCnt = typeof FastAI.getStaticProvenSize === 'function' ? FastAI.getStaticProvenSize() : 0;
         if (cnt > 0) {
           badge.classList.remove('hidden');
-          badge.textContent = `⚡ 已記 ${cnt.toLocaleString()} 盤`;
+          const fmt = cnt >= 10000 ? `${(cnt / 10000).toFixed(1)}萬` : cnt.toLocaleString();
+          badge.textContent = staticCnt > 0 ? `⚡ 4×3表 ${fmt} 盤` : `⚡ 已記 ${fmt} 盤`;
+          badge.title = staticCnt > 0
+            ? `內建 4×3 數學終局最佳解 ${staticCnt.toLocaleString()} 盤 + 本機必勝快取 ${(cnt - staticCnt).toLocaleString()} 盤`
+            : `本機必勝快取 ${cnt.toLocaleString()} 盤`;
         } else {
           badge.classList.add('hidden');
         }
