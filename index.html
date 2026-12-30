@@ -1190,11 +1190,11 @@
     <!-- 右欄：手機優先顯示決策面板(order-1)，AI 計算機次之且可收折(order-2)，軌跡改橫向滑動膠囊 -->
     <section id="rightColumnSection" class="sm:col-span-5 lg:col-span-4 flex flex-col gap-3 sm:gap-3.5">
 
-      <!-- 深度 AI 與轉位快捷工具列（手機排在決策面板下方並可收折；桌機置頂全展開） -->
+      <!-- 深度 AI / 4×3 終局表與轉位快捷工具列（4×3 純終局表模式；4×4 完整深度 AI 模式） -->
       <div id="aiToolCard" class="order-2 lg:order-1 bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3 space-y-2.5 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-xs font-extrabold text-violet-200 flex items-center gap-1">
+            <span id="aiToolCardTitle" class="text-xs font-extrabold text-violet-200 flex items-center gap-1">
               <span>🧠</span><span>深度 AI 必勝計算機</span>
             </span>
             <span id="workerStatusBadge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-[9px] font-extrabold text-cyan-200 shrink-0" title="深算引擎於背景 Web Worker 執行，不卡頓介面">⚡ 背景Worker</span>
@@ -1213,76 +1213,79 @@
         </div>
 
         <div id="aiToolBody" class="hidden lg:block space-y-2.5">
-          <!-- 🐟 Fairy-Stockfish WASM 頂級引擎按鈕（GitHub Pages 原生 WASM SIMD・MultiPV 前3佳・零延遲） -->
-          <button id="runFairySfBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500/25 via-sky-500/25 to-indigo-500/25 hover:from-cyan-500/40 hover:to-indigo-500/40 border border-cyan-400/60 text-xs font-black text-cyan-100 transition flex items-center justify-between gap-2 shadow-sm">
-            <span class="flex items-center gap-1.5"><span>🐟</span><span>Fairy-Stockfish WASM 最優解</span></span>
-            <span id="fairySfReadyTag" class="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-200 shrink-0">MultiPV×3</span>
-          </button>
-
-          <!-- 🦁 4×3 終局表全步輸贏排行（對接 dobutsu.brianhliou.com，顯示所有合法步精確幾手勝／和／敗） -->
-          <button id="runDobutsuTbBtn" type="button" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-amber-500/20 hover:from-emerald-500/35 hover:to-amber-500/35 border border-emerald-400/55 text-xs font-black text-emerald-100 transition flex items-center justify-between gap-2 shadow-sm">
-            <span class="flex items-center gap-1.5"><span>🦁</span><span>4×3 終局表・全步輸贏排行</span></span>
+          <!-- 🦁 4×3 終局表全步輸贏排行（4×3 預設直接展開並自動跟隨；僅手動關閉時顯示此重開鈕） -->
+          <button id="runDobutsuTbBtn" type="button" class="hidden w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-amber-500/20 hover:from-emerald-500/35 hover:to-amber-500/35 border border-emerald-400/55 text-xs font-black text-emerald-100 transition flex items-center justify-between gap-2 shadow-sm">
+            <span class="flex items-center gap-1.5"><span>🦁</span><span>展開 4×3 終局表・全步輸贏排行</span></span>
             <span class="px-1.5 py-0.5 rounded-md bg-emerald-950/80 border border-emerald-400/45 text-[10px] font-extrabold text-emerald-200 shrink-0">精確手數</span>
           </button>
-
-          <!-- #4 Fairy-SF 核心數（Threads）與記憶體（Hash）選擇列 -->
-          <div id="fairyPerfGroup" class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/65 border border-slate-800/85">
-            <div id="fairyThreadsGroup" class="flex items-center gap-1">
-              <span class="text-[10px] font-bold text-slate-400 shrink-0">⚙️ 核心</span>
-              <button type="button" data-threads="1" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">1核</button>
-              <button type="button" data-threads="2" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">2核</button>
-              <button type="button" data-threads="4" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">4核</button>
-            </div>
-            <div id="fairyHashGroup" class="flex items-center gap-1">
-              <span class="text-[10px] font-bold text-slate-400 shrink-0">Hash</span>
-              <button type="button" data-hash="32" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">32M</button>
-              <button type="button" data-hash="64" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">64M</button>
-            </div>
-          </div>
-
-          <!-- 可選模式按鈕列（無上限持續深算 11→25 步 / 雙核並行必勝專搜） -->
-          <div id="aiDepthBtns" class="grid grid-cols-2 gap-1.5">
-            <button type="button" data-depth="25" data-mode="endless" class="ai-depth-btn py-1.5 px-2 rounded-xl bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/50 text-xs font-extrabold text-fuchsia-100 transition">♾️ 持續深算<br><span class="text-[10px] font-semibold text-fuchsia-300">PVS 11→25步</span></button>
-            <button type="button" data-depth="39" data-mode="parallel" class="ai-depth-btn py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-xs font-extrabold text-amber-100 transition">🔥 雙核必勝<br><span class="text-[10px] font-semibold text-amber-300">Df-pn+PVS並行</span></button>
-          </div>
-
-          <!-- #12 深度 AI 思考秒數上限選擇列 -->
-          <div id="aiTimeLimitGroup" class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/65 border border-slate-800/85">
-            <span class="text-[10px] font-bold text-slate-400 shrink-0">⏱️ 思考上限</span>
-            <div class="flex items-center gap-1">
-              <button type="button" data-limit="5" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">5s</button>
-              <button type="button" data-limit="15" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">15s</button>
-              <button type="button" data-limit="30" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">30s</button>
-              <button type="button" data-limit="0" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-violet-500/25 border-violet-400 text-violet-100">無上限</button>
-            </div>
-          </div>
-
-          <!-- 計算中即時進度列與停止按鈕 -->
-          <div id="aiRunningBar" class="hidden rounded-xl bg-violet-950/60 border border-violet-400/50 p-2.5 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-violet-200 flex flex-wrap items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-violet-400 animate-ping shrink-0"></span>
-                <span id="aiProgressText">AI 正在深度計算中...</span>
-                <span id="wakeLockBadge" class="hidden px-1.5 py-0.2 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[9px] font-black">☀️ 防休眠</span>
-              </div>
-              <div id="aiProgressSub" class="text-[10px] text-slate-300 mt-0.5">深度 1・0 節點・0.0s</div>
-            </div>
-            <button id="stopAiBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shrink-0 transition">
-              ⏹ 停止計算
-            </button>
-          </div>
-
-          <!-- 更快殺法自動提醒橫幅 -->
-          <div id="fasterMateBanner" class="hidden rounded-xl bg-amber-950/60 border border-amber-400/50 p-2.5 space-y-2"></div>
-
-          <!-- #8 同盤面跨開局自動補齊橫幅（僅編輯版） -->
-          <div id="crossSyncBanner" class="hidden rounded-xl bg-cyan-950/60 border border-cyan-400/55 p-2.5 space-y-2"></div>
 
           <!-- 🦁 4×3 終局表全步排行結果區 -->
           <div id="dobutsuTbPanel" class="hidden rounded-xl bg-emerald-950/35 border border-emerald-400/45 p-2.5 space-y-2"></div>
 
-          <!-- AI 運算結果區 -->
-          <div id="aiResultPanel" class="hidden rounded-xl bg-violet-950/45 border border-violet-400/40 p-2.5 space-y-2"></div>
+          <!-- 4×4 專用深度 AI 引擎區（在 4×3 盤面時自動全部隱藏） -->
+          <div id="aiEngineSection" class="space-y-2.5">
+            <!-- 🐟 Fairy-Stockfish WASM 頂級引擎按鈕（GitHub Pages 原生 WASM SIMD・MultiPV 前3佳・零延遲） -->
+            <button id="runFairySfBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500/25 via-sky-500/25 to-indigo-500/25 hover:from-cyan-500/40 hover:to-indigo-500/40 border border-cyan-400/60 text-xs font-black text-cyan-100 transition flex items-center justify-between gap-2 shadow-sm">
+              <span class="flex items-center gap-1.5"><span>🐟</span><span>Fairy-Stockfish WASM 最優解</span></span>
+              <span id="fairySfReadyTag" class="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-200 shrink-0">MultiPV×3</span>
+            </button>
+
+            <!-- #4 Fairy-SF 核心數（Threads）與記憶體（Hash）選擇列 -->
+            <div id="fairyPerfGroup" class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/65 border border-slate-800/85">
+              <div id="fairyThreadsGroup" class="flex items-center gap-1">
+                <span class="text-[10px] font-bold text-slate-400 shrink-0">⚙️ 核心</span>
+                <button type="button" data-threads="1" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">1核</button>
+                <button type="button" data-threads="2" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">2核</button>
+                <button type="button" data-threads="4" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">4核</button>
+              </div>
+              <div id="fairyHashGroup" class="flex items-center gap-1">
+                <span class="text-[10px] font-bold text-slate-400 shrink-0">Hash</span>
+                <button type="button" data-hash="32" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">32M</button>
+                <button type="button" data-hash="64" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">64M</button>
+              </div>
+            </div>
+
+            <!-- 可選模式按鈕列（無上限持續深算 11→25 步 / 雙核並行必勝專搜） -->
+            <div id="aiDepthBtns" class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-depth="25" data-mode="endless" class="ai-depth-btn py-1.5 px-2 rounded-xl bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/50 text-xs font-extrabold text-fuchsia-100 transition">♾️ 持續深算<br><span class="text-[10px] font-semibold text-fuchsia-300">PVS 11→25步</span></button>
+              <button type="button" data-depth="39" data-mode="parallel" class="ai-depth-btn py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-xs font-extrabold text-amber-100 transition">🔥 雙核必勝<br><span class="text-[10px] font-semibold text-amber-300">Df-pn+PVS並行</span></button>
+            </div>
+
+            <!-- #12 深度 AI 思考秒數上限選擇列 -->
+            <div id="aiTimeLimitGroup" class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/65 border border-slate-800/85">
+              <span class="text-[10px] font-bold text-slate-400 shrink-0">⏱️ 思考上限</span>
+              <div class="flex items-center gap-1">
+                <button type="button" data-limit="5" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">5s</button>
+                <button type="button" data-limit="15" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">15s</button>
+                <button type="button" data-limit="30" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">30s</button>
+                <button type="button" data-limit="0" class="ai-limit-btn px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-violet-500/25 border-violet-400 text-violet-100">無上限</button>
+              </div>
+            </div>
+
+            <!-- 計算中即時進度列與停止按鈕 -->
+            <div id="aiRunningBar" class="hidden rounded-xl bg-violet-950/60 border border-violet-400/50 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-violet-200 flex flex-wrap items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-violet-400 animate-ping shrink-0"></span>
+                  <span id="aiProgressText">AI 正在深度計算中...</span>
+                  <span id="wakeLockBadge" class="hidden px-1.5 py-0.2 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[9px] font-black">☀️ 防休眠</span>
+                </div>
+                <div id="aiProgressSub" class="text-[10px] text-slate-300 mt-0.5">深度 1・0 節點・0.0s</div>
+              </div>
+              <button id="stopAiBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shrink-0 transition">
+                ⏹ 停止計算
+              </button>
+            </div>
+
+            <!-- 更快殺法自動提醒橫幅 -->
+            <div id="fasterMateBanner" class="hidden rounded-xl bg-amber-950/60 border border-amber-400/50 p-2.5 space-y-2"></div>
+
+            <!-- AI 運算結果區 -->
+            <div id="aiResultPanel" class="hidden rounded-xl bg-violet-950/45 border border-violet-400/40 p-2.5 space-y-2"></div>
+          </div>
+
+          <!-- #8 同盤面跨開局自動補齊橫幅（僅編輯版） -->
+          <div id="crossSyncBanner" class="hidden rounded-xl bg-cyan-950/60 border border-cyan-400/55 p-2.5 space-y-2"></div>
 
           <!-- 跨開局轉位結果區 -->
           <div id="transpositionPanel" class="hidden rounded-xl bg-cyan-950/45 border border-cyan-400/40 p-2.5 space-y-2"></div>
@@ -8422,9 +8425,10 @@
 }`;
 
       const cache = new Map();
-      let panelOpen = false;
+      let panelOpen = true;
       let autoFollow = true;
       let filterSameDtm = true;
+      let mobileAutoExpanded4x3 = false;
       let activeReqSeq = 0;
       let lastQueriedPos = '';
       let lastRenderPayload = null;
@@ -8902,6 +8906,11 @@
             panelOpen = false;
             lastQueriedPos = '';
             panel.classList.add('hidden');
+            const reopenBtn = document.getElementById('runDobutsuTbBtn');
+            const curP = Store.computePosition(false);
+            if (reopenBtn && curP && curP.cols === 4 && curP.rows === 3) {
+              reopenBtn.classList.remove('hidden');
+            }
           };
         }
         const filterBtn = panel.querySelector('#tbFilterSameDtmBtn');
@@ -8953,21 +8962,65 @@
 
       function openAndQuery() {
         panelOpen = true;
+        const reopenBtn = document.getElementById('runDobutsuTbBtn');
+        if (reopenBtn) reopenBtn.classList.add('hidden');
         if (UI.isMobileViewport()) UI.setMobileAiExpanded(true);
         refreshForCurrentPos(true);
       }
 
       function onBoardPositionChanged(posInfo) {
-        const btn = document.getElementById('runDobutsuTbBtn');
         const is4x3 = Boolean(posInfo && posInfo.cols === 4 && posInfo.rows === 3);
-        if (btn) btn.classList.toggle('hidden', !is4x3);
-        if (!is4x3 && panelOpen) {
-          const panel = document.getElementById('dobutsuTbPanel');
-          if (panel) panel.classList.add('hidden');
+        const aiSection = document.getElementById('aiEngineSection');
+        const cardTitle = document.getElementById('aiToolCardTitle');
+        const workerBadge = document.getElementById('workerStatusBadge');
+        const provenBadge = document.getElementById('provenCacheBadge');
+        const auditBtn = document.getElementById('openAuditBtn');
+        const autoFinishBtn = document.getElementById('autoFinishBtn');
+        const reopenBtn = document.getElementById('runDobutsuTbBtn');
+        const tbPanel = document.getElementById('dobutsuTbPanel');
+
+        if (aiSection) aiSection.classList.toggle('hidden', is4x3);
+        if (auditBtn) auditBtn.classList.toggle('hidden', is4x3);
+        if (autoFinishBtn) autoFinishBtn.classList.toggle('hidden', is4x3);
+
+        if (workerBadge) {
+          if (is4x3) {
+            workerBadge.classList.add('hidden');
+            workerBadge.classList.remove('sm:inline-flex');
+          } else {
+            workerBadge.classList.add('hidden', 'sm:inline-flex');
+          }
+        }
+        if (provenBadge) {
+          if (is4x3) provenBadge.classList.add('hidden');
+          else if (typeof UI !== 'undefined' && typeof UI.updateProvenCacheBadge === 'function') UI.updateProvenCacheBadge();
+        }
+        if (cardTitle) {
+          if (is4x3) {
+            cardTitle.className = 'text-xs font-extrabold text-emerald-200 flex items-center gap-1';
+            cardTitle.innerHTML = '<span>🦁</span><span>4×3 終局表最佳解</span>';
+          } else {
+            cardTitle.className = 'text-xs font-extrabold text-violet-200 flex items-center gap-1';
+            cardTitle.innerHTML = '<span>🧠</span><span>深度 AI 必勝計算機</span>';
+          }
+        }
+
+        if (!is4x3) {
+          if (reopenBtn) reopenBtn.classList.add('hidden');
+          if (tbPanel) tbPanel.classList.add('hidden');
           return;
         }
-        if (panelOpen && autoFollow && is4x3) {
+
+        // 4×3 純終局表模式：預設自動展開並即時跟隨
+        if (reopenBtn) reopenBtn.classList.toggle('hidden', panelOpen);
+        if (panelOpen && !mobileAutoExpanded4x3 && typeof UI !== 'undefined' && typeof UI.isMobileViewport === 'function' && UI.isMobileViewport()) {
+          mobileAutoExpanded4x3 = true;
+          UI.setMobileAiExpanded(true);
+        }
+        if (panelOpen && autoFollow) {
           refreshForCurrentPos(false);
+        } else if (panelOpen && lastRenderPayload) {
+          renderPanel(lastRenderPayload);
         }
       }
 
@@ -10497,9 +10550,10 @@
 
         Store.executeStep(candidateStep, true);
 
+        const is4x3Board = pos.cols === 4 && pos.rows === 3;
         if (options.fromAi) {
           Utils.showToast(`🤖 已依 AI 建議試走：${candidateStep.label}`);
-        } else if (!options.skipAutoAi && side === 'enemy' && !ended) {
+        } else if (!is4x3Board && !options.skipAutoAi && side === 'enemy' && !ended) {
           const cachedWin = FastAI.lookupProvenWin(nb, nbn, 'me', pos.cols, pos.rows);
           if (cachedWin) {
             Store.state.aiResult = cachedWin;
@@ -13374,6 +13428,11 @@
       updateProvenCacheBadge() {
         const badge = document.getElementById('provenCacheBadge');
         if (!badge) return;
+        const curOp = Store.openings[Store.state.openingIndex];
+        if (curOp && curOp.cols === 4 && curOp.rows === 3) {
+          badge.classList.add('hidden');
+          return;
+        }
         const cnt = FastAI.getProvenCacheSize();
         const staticCnt = typeof FastAI.getStaticProvenSize === 'function' ? FastAI.getStaticProvenSize() : 0;
         if (cnt > 0) {
