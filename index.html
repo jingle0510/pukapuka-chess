@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.5</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.6</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1346,18 +1346,28 @@
               <span id="fairySfReadyTag" class="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-200 shrink-0">MultiPV×3</span>
             </button>
 
-            <!-- #4 Fairy-SF 核心數（Threads）與記憶體（Hash）選擇列 -->
-            <div id="fairyPerfGroup" class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/65 border border-slate-800/85">
-              <div id="fairyThreadsGroup" class="flex items-center gap-1">
+            <!-- #4 Fairy-SF 核心數（Threads）、記憶體（Hash）與 MultiPV 選擇列（預設自動偵測裝置最高安全檔） -->
+            <div id="fairyPerfGroup" class="space-y-1 px-2 py-1.5 rounded-xl bg-slate-950/65 border border-slate-800/85">
+              <div id="fairyThreadsGroup" class="flex flex-wrap items-center gap-1">
                 <span class="text-[10px] font-bold text-slate-400 shrink-0">⚙️ 核心</span>
-                <button type="button" data-threads="1" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">1核</button>
+                <button type="button" data-threads="1" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">1核</button>
                 <button type="button" data-threads="2" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">2核</button>
                 <button type="button" data-threads="4" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">4核</button>
+                <button type="button" data-threads="8" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">8核</button>
+                <button type="button" data-threads="max" id="fairyMaxThreadsBtn" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">最大</button>
               </div>
-              <div id="fairyHashGroup" class="flex items-center gap-1">
-                <span class="text-[10px] font-bold text-slate-400 shrink-0">Hash</span>
-                <button type="button" data-hash="32" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">32M</button>
-                <button type="button" data-hash="64" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">64M</button>
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div id="fairyHashGroup" class="flex items-center gap-1">
+                  <span class="text-[10px] font-bold text-slate-400 shrink-0">Hash</span>
+                  <button type="button" data-hash="64" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">64M</button>
+                  <button type="button" data-hash="128" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">128M</button>
+                  <button type="button" data-hash="256" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">256M</button>
+                  <button type="button" data-hash="512" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">512M</button>
+                </div>
+                <div id="fairyMultiPvGroup" class="flex items-center gap-1">
+                  <button type="button" data-mpv="1" class="fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300" title="單線極速深算（約快 2–3 倍）">PV×1</button>
+                  <button type="button" data-mpv="3" class="fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100" title="同時比較前 3 佳走法">PV×3</button>
+                </div>
               </div>
             </div>
 
@@ -1471,8 +1481,8 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.5',
-      APP_BUILD_DATE: '2026.12.30',
+      APP_VERSION: 'v3.6',
+      APP_BUILD_DATE: '2026.12.31',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
       VIEWER_CACHE_KEY: 'ocean_chess_viewer_cache_v1',
@@ -1498,8 +1508,9 @@
       AUTO_FINISH_KEY: 'ocean_chess_auto_finish_v1',
       AUTO_FINISH_TIME_KEY: 'ocean_chess_auto_finish_time_v1',
       AUTO_FINISH_STAGE_KEY: 'ocean_chess_auto_finish_stage_v1',
-      FAIRY_THREADS_KEY: 'ocean_chess_fairy_threads_v1',
-      FAIRY_HASH_KEY: 'ocean_chess_fairy_hash_v1',
+      FAIRY_THREADS_KEY: 'ocean_chess_fairy_threads_v2',
+      FAIRY_HASH_KEY: 'ocean_chess_fairy_hash_v2',
+      FAIRY_MULTIPV_KEY: 'ocean_chess_fairy_multipv_v1',
       THREAT_WARN_KEY: 'ocean_chess_threat_warn_v1',
       COORD_RULER_KEY: 'ocean_chess_coord_ruler_v1',
       ACTIVE_MODE_KEY: 'ocean_chess_active_mode_v1',
@@ -2034,6 +2045,19 @@
           tree
         };
         if (enemyFirstTree) normalized.enemyFirstTree = enemyFirstTree;
+        if (mode !== 'multiplayer' && op.tbHits && typeof op.tbHits === 'object' && !Array.isArray(op.tbHits)) {
+          const cleanTbHits = {};
+          for (const [posKey, mvMap] of Object.entries(op.tbHits)) {
+            if (!posKey || !mvMap || typeof mvMap !== 'object' || Array.isArray(mvMap)) continue;
+            const cleanMv = {};
+            for (const [sigKey, cnt] of Object.entries(mvMap)) {
+              const n = Math.floor(Number(cnt) || 0);
+              if (sigKey && n > 0) cleanMv[sigKey] = n;
+            }
+            if (Object.keys(cleanMv).length > 0) cleanTbHits[posKey] = cleanMv;
+          }
+          if (Object.keys(cleanTbHits).length > 0) normalized.tbHits = cleanTbHits;
+        }
         if ((tree || enemyFirstTree) && typeof Rules !== 'undefined' && typeof Rules.autoTagOpening === 'function') {
           Rules.autoTagOpening(normalized, { respectManual: true, clearLegacy: false });
         }
@@ -2144,6 +2168,19 @@
             existing.tree = TreeUtils.mergeTreesSmart(existing.tree, inc.tree, stats);
             if (existing.enemyFirstTree || inc.enemyFirstTree) {
               existing.enemyFirstTree = TreeUtils.mergeTreesSmart(existing.enemyFirstTree || null, inc.enemyFirstTree || null, stats);
+            }
+            if (existing.mode !== 'multiplayer' && inc.tbHits && typeof inc.tbHits === 'object') {
+              if (!existing.tbHits || typeof existing.tbHits !== 'object') existing.tbHits = {};
+              for (const [posKey, mvMap] of Object.entries(inc.tbHits)) {
+                if (!posKey || !mvMap || typeof mvMap !== 'object') continue;
+                if (!existing.tbHits[posKey]) existing.tbHits[posKey] = {};
+                for (const [sigKey, cnt] of Object.entries(mvMap)) {
+                  const n = Math.floor(Number(cnt) || 0);
+                  if (sigKey && n > 0) {
+                    existing.tbHits[posKey][sigKey] = Math.max(Number(existing.tbHits[posKey][sigKey]) || 0, n);
+                  }
+                }
+              }
             }
             TreeUtils.sortOpeningEnemyBranches(existing);
             existing.routeCount = existing.mode === 'multiplayer' ? 0 : TreeUtils.countTreeRoutes(existing.tree);
@@ -7710,8 +7747,9 @@
       let initPromise = null;
       let currentVariant = '';
       let currentMultiPv = 3;
-      let desiredThreads = 1;
-      let desiredHash = 32;
+      let desiredThreads = 4;
+      let desiredHash = 256;
+      let desiredMultiPv = 3;
       let appliedThreads = 0;
       let appliedHash = 0;
       let activeListener = null;
@@ -7719,13 +7757,49 @@
       let bgAbortFn = null;
       let searchLock = Promise.resolve();
 
-      function loadSavedPerfOptions() {
+      function isMobileEnv() {
         try {
-          const maxCores = Math.max(1, Math.min(4, Number(navigator.hardwareConcurrency) || 4));
-          const savedT = Number(localStorage.getItem(Config.FAIRY_THREADS_KEY));
-          if ([1, 2, 4].includes(savedT)) desiredThreads = Math.min(savedT, maxCores);
+          return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof window !== 'undefined' && window.innerWidth < 768);
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function getHardwareMaxCores() {
+        const hw = Number(typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 4) || 4;
+        return Math.max(1, Math.min(16, Math.floor(hw)));
+      }
+
+      function getDefaultThreads() {
+        const maxCores = getHardwareMaxCores();
+        return isMobileEnv() ? Math.min(4, maxCores) : maxCores;
+      }
+
+      function getDefaultHash() {
+        if (isMobileEnv()) return 64;
+        const memGb = Number(typeof navigator !== 'undefined' ? navigator.deviceMemory : 0) || 0;
+        if (memGb >= 8) return 512;
+        if (memGb > 0 && memGb <= 4) return 128;
+        return 256;
+      }
+
+      function loadSavedPerfOptions() {
+        const maxCores = getHardwareMaxCores();
+        desiredThreads = getDefaultThreads();
+        desiredHash = getDefaultHash();
+        desiredMultiPv = 3;
+        try {
+          const rawT = localStorage.getItem(Config.FAIRY_THREADS_KEY);
+          if (rawT === 'max') {
+            desiredThreads = maxCores;
+          } else if (rawT !== null && rawT !== '') {
+            const savedT = Math.floor(Number(rawT));
+            if (savedT >= 1 && savedT <= 16) desiredThreads = Math.min(savedT, maxCores);
+          }
           const savedH = Number(localStorage.getItem(Config.FAIRY_HASH_KEY));
-          if ([32, 64].includes(savedH)) desiredHash = savedH;
+          if ([64, 128, 256, 512].includes(savedH)) desiredHash = savedH;
+          const savedMpv = Number(localStorage.getItem(Config.FAIRY_MULTIPV_KEY));
+          if ([1, 3].includes(savedMpv)) desiredMultiPv = savedMpv;
         } catch (_) {}
       }
       loadSavedPerfOptions();
@@ -7734,39 +7808,85 @@
         return {
           threads: desiredThreads,
           hash: desiredHash,
-          maxCores: Math.max(1, Math.min(4, Number(navigator.hardwareConcurrency) || 4)),
+          multiPv: desiredMultiPv,
+          maxCores: getHardwareMaxCores(),
           loaded: !!sfInstance,
           isolated: isIsolatedReady()
         };
       }
 
-      function setEngineOptions({ threads, hash } = {}, persist = true) {
-        const maxCores = Math.max(1, Math.min(4, Number(navigator.hardwareConcurrency) || 4));
-        if (threads !== undefined && [1, 2, 4].includes(Number(threads))) {
-          desiredThreads = Math.min(Number(threads), maxCores);
-          if (persist) { try { localStorage.setItem(Config.FAIRY_THREADS_KEY, String(desiredThreads)); } catch (_) {} }
+      function setEngineOptions({ threads, hash, multiPv } = {}, persist = true) {
+        const maxCores = getHardwareMaxCores();
+        if (threads !== undefined) {
+          if (threads === 'max') {
+            desiredThreads = maxCores;
+            if (persist) { try { localStorage.setItem(Config.FAIRY_THREADS_KEY, 'max'); } catch (_) {} }
+          } else {
+            const n = Math.floor(Number(threads));
+            if (n >= 1 && n <= 16) {
+              desiredThreads = Math.min(n, maxCores);
+              if (persist) { try { localStorage.setItem(Config.FAIRY_THREADS_KEY, String(desiredThreads)); } catch (_) {} }
+            }
+          }
         }
-        if (hash !== undefined && [32, 64].includes(Number(hash))) {
+        if (hash !== undefined && [64, 128, 256, 512].includes(Number(hash))) {
           desiredHash = Number(hash);
           if (persist) { try { localStorage.setItem(Config.FAIRY_HASH_KEY, String(desiredHash)); } catch (_) {} }
         }
+        if (multiPv !== undefined && [1, 3].includes(Number(multiPv))) {
+          desiredMultiPv = Number(multiPv);
+          if (persist) { try { localStorage.setItem(Config.FAIRY_MULTIPV_KEY, String(desiredMultiPv)); } catch (_) {} }
+        }
         updatePerfUiButtons();
+        updateReadyTag();
       }
 
       function updatePerfUiButtons() {
+        const maxCores = getHardwareMaxCores();
+        const presetCores = [1, 2, 4, 8];
+        const maxBtn = document.getElementById('fairyMaxThreadsBtn');
+        const showSeparateMaxBtn = !presetCores.includes(maxCores);
+
         document.querySelectorAll('#fairyThreadsGroup .fairy-th-btn').forEach((btn) => {
-          const val = Number(btn.dataset.threads) || 1;
-          const active = val === desiredThreads;
-          btn.className = `fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${
+          const raw = btn.dataset.threads;
+          if (raw === 'max') {
+            btn.classList.toggle('hidden', !showSeparateMaxBtn);
+            btn.textContent = `最大(${maxCores}核)`;
+            const active = desiredThreads === maxCores;
+            btn.className = `${showSeparateMaxBtn ? '' : 'hidden '}fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${
+              active
+                ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100'
+                : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+            }`;
+            return;
+          }
+          const val = Number(raw) || 1;
+          const unsupported = val > maxCores;
+          btn.disabled = unsupported;
+          btn.textContent = val === maxCores ? `${val}核·最大` : `${val}核`;
+          btn.title = unsupported ? `此裝置最高僅支援 ${maxCores} 核心` : `設定 Fairy-Stockfish 使用 ${val} 核心`;
+          const active = !unsupported && val === desiredThreads;
+          btn.className = `${unsupported ? 'hidden ' : ''}fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${
             active
               ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100'
               : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
           }`;
         });
+        if (maxBtn && !showSeparateMaxBtn) maxBtn.classList.add('hidden');
+
         document.querySelectorAll('#fairyHashGroup .fairy-hash-btn').forEach((btn) => {
-          const val = Number(btn.dataset.hash) || 32;
+          const val = Number(btn.dataset.hash) || 256;
           const active = val === desiredHash;
           btn.className = `fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${
+            active
+              ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100'
+              : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+          }`;
+        });
+        document.querySelectorAll('#fairyMultiPvGroup .fairy-mpv-btn').forEach((btn) => {
+          const val = Number(btn.dataset.mpv) || 3;
+          const active = val === desiredMultiPv;
+          btn.className = `fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${
             active
               ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100'
               : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
@@ -7786,9 +7906,9 @@
           return;
         }
         if (sfInstance) {
-          tag.textContent = `⚡ WASM·${desiredThreads}核`;
+          tag.textContent = `⚡ WASM·${desiredThreads}核·${desiredHash}M`;
         } else if (isIsolatedReady()) {
-          tag.textContent = 'MultiPV×3';
+          tag.textContent = `${desiredThreads}核·${desiredHash}M·PV×${desiredMultiPv}`;
         } else {
           tag.textContent = '備援雙核';
         }
@@ -7855,17 +7975,34 @@
             }
           });
           sf.FS.writeFile('/variants.ini', VARIANTS_INI);
-          await sendAndWait(sf, [
-            'uci',
-            'setoption name VariantPath value /variants.ini',
-            `setoption name Threads value ${desiredThreads}`,
-            `setoption name Hash value ${desiredHash}`,
-            'setoption name MultiPV value 3',
-            'isready'
-          ], 'readyok', 12000);
+          try {
+            await sendAndWait(sf, [
+              'uci',
+              'setoption name VariantPath value /variants.ini',
+              `setoption name Threads value ${desiredThreads}`,
+              `setoption name Hash value ${desiredHash}`,
+              `setoption name MultiPV value ${desiredMultiPv}`,
+              'isready'
+            ], 'readyok', 16000);
+          } catch (initOptErr) {
+            if (desiredHash > 128 || desiredThreads > 4) {
+              console.warn('Fairy-Stockfish 高配置啟動逾時或記憶體受限，自動回退至安全上限:', initOptErr);
+              desiredThreads = Math.min(desiredThreads, 4);
+              desiredHash = Math.min(desiredHash, 128);
+              updatePerfUiButtons();
+              await sendAndWait(sf, [
+                `setoption name Threads value ${desiredThreads}`,
+                `setoption name Hash value ${desiredHash}`,
+                `setoption name MultiPV value ${desiredMultiPv}`,
+                'isready'
+              ], 'readyok', 12000);
+            } else {
+              throw initOptErr;
+            }
+          }
           sfInstance = sf;
           currentVariant = '';
-          currentMultiPv = 3;
+          currentMultiPv = desiredMultiPv;
           appliedThreads = desiredThreads;
           appliedHash = desiredHash;
           updateReadyTag();
@@ -8232,7 +8369,7 @@
         if (bar) bar.classList.remove('hidden');
         if (resultPanel) resultPanel.classList.add('hidden');
         if (pText) pText.textContent = sfInstance ? '🐟 Fairy-Stockfish WASM 準備盤面中...' : '🐟 首次載入 Fairy-Stockfish WASM 引擎中...';
-        if (pSub) pSub.textContent = sfInstance ? `啟動 MultiPV×3（${desiredThreads}核 / ${desiredHash}MB）` : '載入 stockfish.wasm（本機快取後即秒開）';
+        if (pSub) pSub.textContent = sfInstance ? `啟動 MultiPV×${desiredMultiPv}（${desiredThreads}核 / ${desiredHash}MB）` : '載入 stockfish.wasm（本機快取後即秒開）';
         UI.renderBoardQuickActionBar(posInfo);
 
         let sf;
@@ -8268,7 +8405,8 @@
           await prev;
           if (Store.state.aiRunId !== myRunId) return null;
 
-          await syncEngineConfig(sf, variantName, 3);
+          const activeMpv = desiredMultiPv;
+          await syncEngineConfig(sf, variantName, activeMpv);
           if (Store.state.aiRunId !== myRunId) return null;
 
           const pvMap = new Map();
@@ -8281,7 +8419,8 @@
           const buildCurrentResult = () => {
             const p1 = pvMap.get(1);
             if (!p1 || !p1.pv || p1.pv.length === 0) return null;
-            const candidates = [1, 2, 3]
+            const pvSlots = activeMpv === 1 ? [1] : [1, 2, 3];
+            const candidates = pvSlots
               .map((k) => pvMap.get(k))
               .filter((c) => c && c.pv && c.pv.length > 0)
               .map((c, idx) => ({
@@ -8616,6 +8755,7 @@
       let activeReqSeq = 0;
       let lastQueriedPos = '';
       let lastRenderPayload = null;
+      let visibleOrderedItems = [];
 
       function stateToDobutsuPos(board, bench, sideStr, cols, rows) {
         if (cols !== 4 || rows !== 3) {
@@ -8775,6 +8915,7 @@
         const panel = document.getElementById('dobutsuTbPanel');
         if (!panel) return;
         lastRenderPayload = payload;
+        visibleOrderedItems = [];
         if (!panelOpen || !payload) {
           panel.classList.add('hidden');
           return;
@@ -8895,33 +9036,45 @@
           }
         }
 
-        // 收集目前棋譜節點上「已錄製」的走法簽章（支援我方單步與敵方多分支）
-        const recordedSigs = new Set();
+        // 收集目前棋譜節點上「已錄製」的走法（支援我方單步與敵方多分支）以及 4×3 終局表熱度統計
+        const recordedStepBySig = new Map();
         const curPosLive = Store.computePosition(false);
+        const curOpening = curPosLive?.opening || null;
+        const isMpOpening = Store.state.activeMode === 'multiplayer' || (curOpening && Rules.getOpeningMode(curOpening) === 'multiplayer');
         if (!Store.isInSandbox() && curPosLive && curPosLive.node && !TreeUtils.isTerminalNode(curPosLive.node)) {
           const recList = Array.isArray(curPosLive.node) ? curPosLive.node : [curPosLive.node];
           for (const s of recList) {
             if (!s || TreeUtils.isTerminalNode(s) || TreeUtils.isPassStep(s)) continue;
             const sig = Rules.moveSignature(s);
-            if (sig) recordedSigs.add(sig);
+            if (sig && !recordedStepBySig.has(sig)) recordedStepBySig.set(sig, s);
           }
         }
+        const tbHitMap = (!isMpOpening && !isMeTurn && posStr && curOpening?.tbHits?.[posStr]) ? curOpening.tbHits[posStr] : null;
 
         const parsedMoves = (data.moves || []).map((m, idx) => {
           const mv = parseDobutsuMoveToPuka(m.move, board, turnSide);
           const stepObj = mv ? Rules.formatMoveToStep(turnSide, mv) : null;
           const sig = stepObj ? Rules.moveSignature(stepObj) : '';
+          const recStep = sig ? (recordedStepBySig.get(sig) || null) : null;
+          const recHit = (!isMpOpening && !isMeTurn && recStep) ? Math.max(0, Number(recStep.hitCount) || 0) : 0;
+          const tbHit = (!isMpOpening && !isMeTurn && tbHitMap && sig) ? Math.max(0, Number(tbHitMap[sig]) || 0) : 0;
+          const hits = recHit + tbHit;
           return {
             idx,
             raw: m.move,
+            sig,
             result: m.result,
             dtm: Number(m.dtm) || 0,
             isTerminal: !m.to,
-            isRecorded: Boolean(sig && recordedSigs.has(sig)),
+            isRecorded: Boolean(recStep),
+            hits,
             mv,
             label: stepObj ? stepObj.label : m.move
           };
         });
+        const totalEnemyHits = (!isMeTurn && !isMpOpening)
+          ? parsedMoves.reduce((sum, x) => sum + (Number(x.hits) || 0), 0)
+          : 0;
 
         let hiddenSameDtmCount = 0;
         function applySameDtmFilter(sortedItems) {
@@ -8954,7 +9107,7 @@
             items: applySameDtmFilter(
               parsedMoves
                 .filter((x) => x.result === 'win')
-                .sort((a, b) => (a.dtm - b.dtm) || (Number(b.isRecorded) - Number(a.isRecorded)))
+                .sort((a, b) => (a.dtm - b.dtm) || (b.hits - a.hits) || (Number(b.isRecorded) - Number(a.isRecorded)))
             )
           },
           {
@@ -8966,7 +9119,7 @@
             items: applySameDtmFilter(
               parsedMoves
                 .filter((x) => x.result === 'draw')
-                .sort((a, b) => Number(b.isRecorded) - Number(a.isRecorded))
+                .sort((a, b) => (b.hits - a.hits) || (Number(b.isRecorded) - Number(a.isRecorded)))
             )
           },
           {
@@ -8978,14 +9131,20 @@
             items: applySameDtmFilter(
               parsedMoves
                 .filter((x) => x.result === 'loss')
-                .sort((a, b) => (b.dtm - a.dtm) || (Number(b.isRecorded) - Number(a.isRecorded)))
+                .sort((a, b) => (b.dtm - a.dtm) || (b.hits - a.hits) || (Number(b.isRecorded) - Number(a.isRecorded)))
             )
           }
         ];
 
         const moveByIdx = new Map(parsedMoves.map((x) => [x.idx, x]));
+        let displayNum = 0;
         const groupsHtml = groups.filter((g) => g.items.length > 0).map((g) => {
           const rows = g.items.map((item) => {
+            displayNum++;
+            visibleOrderedItems.push({ item, color: g.arrowColor });
+            const keycapHtml = displayNum <= 9
+              ? `<span class="w-4 h-4 rounded bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-black flex items-center justify-center shrink-0" title="按數字鍵 ${displayNum} 執行">${displayNum}</span>`
+              : `<span class="w-4 h-4 rounded bg-slate-900/70 text-slate-500 text-[9px] font-bold flex items-center justify-center shrink-0">${displayNum}</span>`;
             let badgeTxt = '和局';
             if (g.kind === 'win') {
               badgeTxt = item.isTerminal ? `#${item.dtm} 絕殺` : `${item.dtm}p · ${Math.ceil(item.dtm / 2)}手`;
@@ -8995,6 +9154,10 @@
             const recTagHtml = item.isRecorded
               ? '<span class="px-1 py-0.2 rounded bg-sky-500/25 border border-sky-400/55 text-sky-200 text-[9px] font-black shrink-0">📌原錄</span>'
               : '';
+            const hitPct = totalEnemyHits > 0 && item.hits > 0 ? Math.round((item.hits / totalEnemyHits) * 100) : 0;
+            const hitBadgeHtml = (!isMeTurn && !isMpOpening && item.hits > 0)
+              ? `<span class="tb-hit-badge px-1 py-0.5 rounded bg-orange-500/20 border border-orange-400/40 text-orange-200 text-[9px] font-extrabold shrink-0" title="實戰遇敵 ${item.hits} 次（本層合計 ${totalEnemyHits} 次）">🔥 ${hitPct}% (${item.hits})</span>`
+              : '';
             const previewBtnHtml = item.mv
               ? `<button type="button" data-tb-prev="${item.idx}" class="tb-preview-btn w-6 h-6 rounded-md bg-slate-800/90 hover:bg-slate-700 text-[10px] text-slate-300 hover:text-sky-200 flex items-center justify-center shrink-0 transition" title="在棋盤預覽箭頭（手機免滑動）">👁️</button>`
               : '';
@@ -9002,12 +9165,14 @@
               ? `<button type="button" data-tb-rec="${item.idx}" class="tb-rec-btn px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/45 text-[9px] font-extrabold text-sky-100 shrink-0 transition" title="將這步直接錄入決策樹">✨錄</button>`
               : '';
             return `
-              <div data-tb-idx="${item.idx}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg ${item.isRecorded ? 'bg-sky-950/45 border-sky-400/45' : 'bg-slate-950/75 border-slate-800'} hover:bg-slate-900 border hover:border-emerald-400/50 cursor-pointer transition">
+              <div data-tb-idx="${item.idx}" data-tb-order="${displayNum}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg ${item.isRecorded ? 'bg-sky-950/45 border-sky-400/45' : 'bg-slate-950/75 border-slate-800'} hover:bg-slate-900 border hover:border-emerald-400/50 cursor-pointer transition">
                 <div class="min-w-0 flex items-center gap-1.5">
+                  ${keycapHtml}
                   ${recTagHtml}
                   <span class="text-[11px] font-extrabold text-slate-100 truncate">${Utils.escapeHtml(item.label)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                  ${hitBadgeHtml}
                   <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${g.badgeCls}">${badgeTxt}</span>
                   ${previewBtnHtml}
                   ${recordBtnHtml}
@@ -9031,10 +9196,13 @@
           ? '<div class="text-[10px] text-amber-200/90 bg-amber-950/40 border border-amber-500/30 rounded-lg px-2 py-1">ℹ️ 此盤面已有 1 步絕殺，終局表僅列出直接獲勝步。</div>'
           : '';
 
+        const tipExtra = isMeTurn
+          ? '空白鍵走第 1 步・'
+          : (!isMpOpening ? '單人獲勝自動記熱度・' : '');
         panel.innerHTML = `
           ${headerHtml}
           <div class="px-2.5 py-1.5 rounded-lg border text-xs font-black ${verdictCls}">${verdictTxt}</div>
-          <div class="text-[10px] text-slate-400">點任一步直接於棋盤試走（點 👁️／懸停預覽箭頭${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
+          <div class="text-[10px] text-slate-400">點任一步或按數字鍵 1–9 直接走（${tipExtra}點 👁️／懸停預覽${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
           <div class="space-y-1.5 sm:max-h-72 sm:overflow-y-auto pr-0.5">${groupsHtml}</div>
           ${hiddenTipHtml}
           ${onePlyNote}
@@ -9220,6 +9388,7 @@
           return;
         }
         if (!force && conv.pos === lastQueriedPos && lastRenderPayload && lastRenderPayload.ok) {
+          renderPanel(lastRenderPayload);
           return;
         }
         lastQueriedPos = conv.pos;
@@ -9234,6 +9403,22 @@
           posStr: conv.pos,
           board: posInfo.board.map((p) => ({ ...p }))
         });
+      }
+
+      function executeVisibleRow(indexZeroBased) {
+        if (!panelOpen) return false;
+        const posInfo = Store.computePosition(false);
+        if (!posInfo || posInfo.cols !== 4 || posInfo.rows !== 3 || posInfo.winner) return false;
+        const entry = visibleOrderedItems[indexZeroBased];
+        if (!entry || !entry.item || !entry.item.mv) return false;
+        const panel = document.getElementById('dobutsuTbPanel');
+        if (panel) {
+          panel.querySelectorAll('.tb-move-row.tb-row-previewing').forEach((r) => r.classList.remove('tb-row-previewing'));
+        }
+        Store.state.hoverPreview = null;
+        UI.applyHoverOriginHighlight(null);
+        Store.commitSandboxMove(entry.item.mv, { skipAutoAi: true });
+        return true;
       }
 
       function openAndQuery() {
@@ -9284,6 +9469,7 @@
         }
 
         if (!is4x3) {
+          visibleOrderedItems = [];
           if (reopenBtn) reopenBtn.classList.add('hidden');
           if (tbPanel) tbPanel.classList.add('hidden');
           return;
@@ -9307,6 +9493,8 @@
         parseDobutsuMoveToPuka,
         queryPosition: queryApi,
         getCachedHeatmapData,
+        executeVisibleRow,
+        getVisibleRowCount: () => visibleOrderedItems.length,
         openAndQuery,
         openEmbedModal,
         refreshForCurrentPos,
@@ -10743,12 +10931,24 @@
               } else {
                 op.playCount = (Number(op.playCount) || 0) + 1;
                 const seenSteps = new Set();
+                const seenTbKeys = new Set();
                 let countedEnemySteps = 0;
                 for (const pathStep of Store.state.path) {
-                  if (!pathStep || pathStep._sandbox || pathStep.side !== 'enemy' || seenSteps.has(pathStep)) continue;
-                  pathStep.hitCount = (Number(pathStep.hitCount) || 0) + 1;
-                  seenSteps.add(pathStep);
-                  countedEnemySteps++;
+                  if (!pathStep || pathStep.side !== 'enemy') continue;
+                  if (!pathStep._sandbox) {
+                    if (seenSteps.has(pathStep)) continue;
+                    pathStep.hitCount = (Number(pathStep.hitCount) || 0) + 1;
+                    seenSteps.add(pathStep);
+                    countedEnemySteps++;
+                  } else if (pathStep._tbPosStr && pathStep._tbSig) {
+                    const tbKey = `${pathStep._tbPosStr}|${pathStep._tbSig}`;
+                    if (seenTbKeys.has(tbKey)) continue;
+                    seenTbKeys.add(tbKey);
+                    if (!op.tbHits || typeof op.tbHits !== 'object') op.tbHits = {};
+                    if (!op.tbHits[pathStep._tbPosStr]) op.tbHits[pathStep._tbPosStr] = {};
+                    op.tbHits[pathStep._tbPosStr][pathStep._tbSig] = (Number(op.tbHits[pathStep._tbPosStr][pathStep._tbSig]) || 0) + 1;
+                    countedEnemySteps++;
+                  }
                 }
                 Store.state.countedWinInCurrentRun = true;
                 needSave = true;
@@ -10871,10 +11071,17 @@
 
         candidateStep._sandbox = true;
         candidateStep._sandboxEnded = ended;
+        const is4x3Board = pos.cols === 4 && pos.rows === 3;
+        if (is4x3Board && side === 'enemy' && typeof DobutsuTablebase !== 'undefined') {
+          const conv = DobutsuTablebase.stateToDobutsuPos(pos.board, pos.bench, 'enemy', 4, 3);
+          if (conv && conv.ok) {
+            candidateStep._tbPosStr = conv.pos;
+            candidateStep._tbSig = Rules.moveSignature(candidateStep);
+          }
+        }
 
         Store.executeStep(candidateStep, true);
 
-        const is4x3Board = pos.cols === 4 && pos.rows === 3;
         if (options.fromAi) {
           Utils.showToast(`🤖 已依 AI 建議試走：${candidateStep.label}`);
         } else if (!is4x3Board && !options.skipAutoAi && side === 'enemy' && !ended) {
@@ -10888,7 +11095,7 @@
             FastAI.runDeepAiSearch(25, { mode: 'endless' });
           }
         } else if (!ended) {
-          Utils.showToast(`🧪 已試走：${candidateStep.label}（不影響原棋譜）`);
+          Utils.showToast(is4x3Board ? `🦁 已走：${candidateStep.label}` : `🧪 已試走：${candidateStep.label}（不影響原棋譜）`);
         }
       },
 
@@ -10926,6 +11133,19 @@
 
         Store.pushUndoSnapshot(Store.state.replaceMode ? `替換走法：${newStep.label}` : `錄製走法：${newStep.label}`);
         const res = Store.attachSubtreeAtCurrentPath(newStep, Store.state.replaceMode);
+
+        // 若該 4×3 敵方步先前已有終局表自動熱度，錄入樹時無縫轉移至分支 hitCount 避免重複計算
+        if (!res.duplicate && side === 'enemy' && pos.cols === 4 && pos.rows === 3 && pos.opening?.tbHits && typeof DobutsuTablebase !== 'undefined') {
+          const conv = DobutsuTablebase.stateToDobutsuPos(pos.board, pos.bench, 'enemy', 4, 3);
+          const sig = Rules.moveSignature(newStep);
+          const carryHits = (conv && conv.ok && sig && pos.opening.tbHits[conv.pos]) ? (Number(pos.opening.tbHits[conv.pos][sig]) || 0) : 0;
+          if (carryHits > 0 && res.attached) {
+            res.attached.hitCount = (Number(res.attached.hitCount) || 0) + carryHits;
+            delete pos.opening.tbHits[conv.pos][sig];
+            if (Object.keys(pos.opening.tbHits[conv.pos]).length === 0) delete pos.opening.tbHits[conv.pos];
+            if (Object.keys(pos.opening.tbHits).length === 0) delete pos.opening.tbHits;
+          }
+        }
 
         if (!res.duplicate && side === 'enemy' && Array.isArray(res.container)) {
           TreeUtils.sortEnemyBranches(res.container, pos.board);
@@ -14539,7 +14759,7 @@
         const is4x3 = cols === 4 && rows === 3;
         const isMpOpening = st.activeMode === 'multiplayer' || Rules.getOpeningMode(opening) === 'multiplayer';
         const inSandbox = Store.isInSandbox();
-        let hideNormalPanelOnMobile4x3 = false;
+        let hideNormalPanelOn4x3 = false;
         UI.scheduleFasterMateCheck(pos);
 
         if (st.recordMode) {
@@ -14586,6 +14806,9 @@
           const termCheck = isWin ? Rules.validateTerminalWinOnBoard(board, cols, rows, node, lastStep) : { valid: true };
           const isFalseWin = !Config.READ_ONLY_MODE && isWin && !termCheck.valid;
           const bestTp = (!isWin || isFalseWin) ? (st.transpositionMatches || []).find((m) => m.hasSubtree) : null;
+          if (is4x3 && !isWin && !isFalseWin && !lastStep?._sandboxEnded) {
+            hideNormalPanelOn4x3 = true;
+          }
 
           if (Config.READ_ONLY_MODE) {
             const sandboxEnded = !!lastStep?._sandboxEnded || isWin;
@@ -14710,7 +14933,7 @@
             actionEl.querySelector('#quickAiFromTermBtn').onclick = () => FairyEngine.runSearch();
           }
         } else if (!Array.isArray(node) && node.side === 'me') {
-          hideNormalPanelOnMobile4x3 = is4x3;
+          hideNormalPanelOn4x3 = is4x3;
           const rawExecKey = st.hotkeys.executeMe;
           const keyLabel = rawExecKey === ' '
             ? 'Space (空白鍵)'
@@ -14733,7 +14956,7 @@
           const repBtn = actionEl.querySelector('#replaceMeMoveBtn');
           if (repBtn) repBtn.onclick = () => Store.enterRecordMode(true);
         } else {
-          hideNormalPanelOnMobile4x3 = is4x3;
+          hideNormalPanelOn4x3 = is4x3;
           const rawBranches = Array.isArray(node) ? node : [node];
           if (Array.isArray(node)) TreeUtils.pinPassToBottom(node);
           const { visible: branches, hiddenZeroHitCount, hiddenRedundantCount, totalHits } = Rules.getDisplayEnemyBranches(rawBranches, board, bench, cols, rows);
@@ -15096,11 +15319,8 @@
         // #7 多人「對方先手」4×3 開局起點：提供從終局表一鍵生成敵先手骨架＋我方最優回應按鈕（僅編輯版）
         const showMpSkelBanner = !Config.READ_ONLY_MODE && !st.recordMode && Store.isUsingEnemyFirstTree() && is4x3 && st.path.length === 0;
         if (showMpSkelBanner) {
-          if (hideNormalPanelOnMobile4x3) {
-            const desktopOnlyWrap = document.createElement('div');
-            desktopOnlyWrap.className = 'hidden lg:block space-y-2.5 sm:space-y-3';
-            while (actionEl.firstChild) desktopOnlyWrap.appendChild(actionEl.firstChild);
-            actionEl.appendChild(desktopOnlyWrap);
+          if (hideNormalPanelOn4x3) {
+            actionEl.innerHTML = '';
           }
           const skelWrap = document.createElement('div');
           skelWrap.className = 'p-2.5 rounded-xl bg-gradient-to-r from-violet-950/75 via-indigo-950/65 to-emerald-950/65 border border-violet-400/50 flex flex-wrap items-center justify-between gap-2';
@@ -15116,9 +15336,9 @@
           actionEl.prepend(skelWrap);
           const skelBtn = skelWrap.querySelector('#openMpEnemySkeletonBtn');
           if (skelBtn) skelBtn.onclick = () => Modals.openMpEnemySkeletonModal(pos);
-        } else if (hideNormalPanelOnMobile4x3) {
-          // 4×3 手機版只留終局表預覽清單（隱藏我方必勝正解與敵方走哪步卡片；桌機 lg: 維持完整顯示）
-          actionEl.classList.add('hidden', 'lg:block');
+        } else if (hideNormalPanelOn4x3) {
+          // 4×3 全裝置整合至終局表預覽清單（隱藏我方必勝正解、敵方走哪步與未錄製試走卡片；4×4 維持完整顯示）
+          actionEl.classList.add('hidden');
         }
       },
 
@@ -16942,7 +17162,7 @@
       openVersionModal() {
         const isoOk = typeof window !== 'undefined' && !!window.crossOriginIsolated;
         const sabOk = typeof SharedArrayBuffer !== 'undefined';
-        const opts = typeof FairyEngine !== 'undefined' ? FairyEngine.getEngineOptions() : { threads: 1, hash: 32 };
+        const opts = typeof FairyEngine !== 'undefined' ? FairyEngine.getEngineOptions() : { threads: 4, hash: 256, multiPv: 3 };
         Modals.openModal(
           `📦 系統版本與快取管理（${Config.APP_VERSION}）`,
           `
@@ -16956,18 +17176,18 @@
                   模式：<strong>${Config.READ_ONLY_MODE ? '👀 朋友唯讀分享版 (viewer.html)' : '✏️ 編輯版 (index.html)'}</strong>
                 </div>
                 <div class="text-[11px] text-slate-300">
-                  Fairy-Stockfish WASM：${sabOk && isoOk ? `<span class="text-emerald-300 font-extrabold">✅ 已就緒（${opts.threads}核 / Hash ${opts.hash}MB）</span>` : '<span class="text-amber-300 font-bold">⚙️ 備援雙核模式（需 HTTPS + COI）</span>'}
+                  Fairy-Stockfish WASM：${sabOk && isoOk ? `<span class="text-emerald-300 font-extrabold">✅ 已就緒（${opts.threads}核 / Hash ${opts.hash}MB / PV×${opts.multiPv || 3}）</span>` : '<span class="text-amber-300 font-bold">⚙️ 備援雙核模式（需 HTTPS + COI）</span>'}
                 </div>
               </div>
 
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>🦁 4×3 純終局表模式</strong>：4×3 預設自動展開並即時跟隨全步精確手數排行（含 🎯 精簡同速並列步），全面省略 AI／補收尾／收尾健檢／未收尾追蹤，4×4 維持完整 Fairy-SF 與補收尾</li>
-                  <li><strong>棋盤格內手數熱力標記</strong>：4×3 點選任一己方／敵方棋子或備戰子，直接在目標格顯示我方視角勝敗手數（<code>+19p</code>／<code>0</code>／<code>-78p</code>）</li>
-                  <li><strong>📱 手機版極簡預覽與釘選棋盤</strong>：預設開啟「📌 釘盤」，4×3 手機版只留釘選棋盤與終局表預覽清單（移除重複執行正解與對手走哪步卡片），新增觸控 <code>👁️</code> 一鍵預覽箭頭</li>
-                  <li><strong>👥 多人對戰先／後手區＋4×3 敵先手骨架生成</strong>：共用單人開局不計統計，支援一鍵展開敵方前 5 強或全部第一手並自動接上我方最優應手</li>
-                  <li><strong>🏷️ 統一開局預設命名＋啟動預設跳 4×3 基礎開局</strong>：保留標準基礎開局尾綴、撞名自動補 <code>_#2</code>，並移除「已走軌跡」卡片讓版面更精簡</li>
+                  <li><strong>🦁 4×3 終局表全整合（桌機＋手機）</strong>：移除下方重複的「對手走了哪一步」與「我方必勝正解」卡片，終局表每列直接顯示 <code>1</code>–<code>9</code> 數字鍵編號與 <code>🔥 熱度%</code>，支援按數字鍵 <code>1</code>–<code>9</code> 或 <code>Space</code> 直接出步</li>
+                  <li><strong>🔥 4×3 全自動敵步熱度記錄</strong>：單人實戰獲勝時，不論敵方走的是原錄分支或終局表任意新步皆自動累計遇敵熱度（不污染棋譜樹、支援雲端同步合併），且排序維持最能贏優先（同速時高熱度在前）</li>
+                  <li><strong>🚀 4×4 Fairy-Stockfish 解放最高規格</strong>：預設自動偵測並啟用裝置最高核心（最高 16 核，手機安全上限 4 核）＋ <code>256M/512M</code> 高容量 Hash，新增 <code>PV×1</code> 單線極速／<code>PV×3</code> 切換與記憶體安全回退保護</li>
+                  <li><strong>棋盤格內手數熱力標記＋手機釘盤</strong>：4×3 點選棋子即顯示目標格精確勝敗手數，預設開啟「📌 釘盤」與觸控 <code>👁️</code> 箭頭預覽</li>
+                  <li><strong>🏷️ 統一開局命名＋4×3 免未收尾</strong>：啟動預設跳 4×3 基礎開局，4×3 免除未收尾／健檢／補收尾追蹤，4×4 維持完整功能</li>
                 </ul>
               </div>
 
@@ -19692,10 +19912,11 @@
         bindClick('openHotkeyBtn', Modals.openHotkeyModal);
         bindClick('openProvenManagerBtn', Modals.openProvenCacheModal);
 
-        // #4 Fairy-SF 核心數（Threads）與記憶體（Hash）選擇
+        // #4 Fairy-SF 核心數（Threads）、記憶體（Hash）與 MultiPV 選擇
         document.querySelectorAll('#fairyThreadsGroup .fairy-th-btn').forEach((btn) => {
           btn.onclick = () => {
-            const th = Number(btn.dataset.threads) || 1;
+            const raw = btn.dataset.threads;
+            const th = raw === 'max' ? 'max' : (Number(raw) || 1);
             FairyEngine.setEngineOptions({ threads: th }, true);
             const eff = FairyEngine.getEngineOptions().threads;
             Utils.showToast(`⚙️ Fairy-Stockfish 核心已設為 ${eff} 核（下次搜尋生效）`);
@@ -19703,9 +19924,16 @@
         });
         document.querySelectorAll('#fairyHashGroup .fairy-hash-btn').forEach((btn) => {
           btn.onclick = () => {
-            const h = Number(btn.dataset.hash) || 32;
+            const h = Number(btn.dataset.hash) || 256;
             FairyEngine.setEngineOptions({ hash: h }, true);
             Utils.showToast(`💾 Fairy-Stockfish Hash 已設為 ${h} MB（下次搜尋生效）`);
+          };
+        });
+        document.querySelectorAll('#fairyMultiPvGroup .fairy-mpv-btn').forEach((btn) => {
+          btn.onclick = () => {
+            const mpv = Number(btn.dataset.mpv) === 1 ? 1 : 3;
+            FairyEngine.setEngineOptions({ multiPv: mpv }, true);
+            Utils.showToast(mpv === 1 ? '⚡ 已切為 PV×1 單線極速模式（深算更快）' : '🔎 已切為 PV×3 前 3 佳比較模式');
           };
         });
 
@@ -19948,6 +20176,12 @@
 
           if (matchHotkey(e.key, Store.state.hotkeys.executeMe)) {
             const pos = Store.computePosition(false);
+            if (pos && pos.cols === 4 && pos.rows === 3 && !pos.winner && pos.turnSide === 'me' && typeof DobutsuTablebase !== 'undefined' && DobutsuTablebase.isOpen()) {
+              if (DobutsuTablebase.executeVisibleRow(0)) {
+                e.preventDefault();
+                return;
+              }
+            }
             if (pos && pos.node && !Array.isArray(pos.node) && !TreeUtils.isTerminalNode(pos.node) && pos.node.side === 'me') {
               e.preventDefault();
               Store.executeStep(pos.node);
@@ -19976,6 +20210,12 @@
 
           if (/^[1-9]$/.test(e.key)) {
             const pos = Store.computePosition(false);
+            if (pos && pos.cols === 4 && pos.rows === 3 && !pos.winner && typeof DobutsuTablebase !== 'undefined' && DobutsuTablebase.isOpen()) {
+              if (DobutsuTablebase.executeVisibleRow(Number(e.key) - 1)) {
+                e.preventDefault();
+                return;
+              }
+            }
             if (pos && pos.node && !TreeUtils.isTerminalNode(pos.node)) {
               const rawBranches = Array.isArray(pos.node) ? pos.node : (pos.node.side === 'enemy' ? [pos.node] : []);
               const branches = Rules.getDisplayEnemyBranches(rawBranches, pos.board, pos.bench, pos.cols, pos.rows).visible;
