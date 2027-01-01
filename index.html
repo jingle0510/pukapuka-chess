@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.7</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.8</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1341,23 +1341,26 @@
           <!-- 🦁 4×3 終局表全步排行結果區 -->
           <div id="dobutsuTbPanel" class="hidden rounded-xl bg-emerald-950/35 border border-emerald-400/45 p-2.5 space-y-2"></div>
 
-          <!-- 4×4 專用深度 AI 引擎區（在 4×3 盤面時自動全部隱藏） -->
+          <!-- 4×4 專用深度 AI 引擎區（僅保留最強 Fairy-Stockfish WASM；在 4×3 盤面時自動全部隱藏） -->
           <div id="aiEngineSection" class="space-y-2.5">
-            <!-- 🐟 Fairy-Stockfish WASM 頂級引擎按鈕（GitHub Pages 原生 WASM SIMD・MultiPV 前3佳・零延遲） -->
+            <!-- 🐟 Fairy-Stockfish WASM 頂級引擎按鈕（預設最大核心＋高 Hash＋PV×1 極速單線） -->
             <button id="runFairySfBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500/25 via-sky-500/25 to-indigo-500/25 hover:from-cyan-500/40 hover:to-indigo-500/40 border border-cyan-400/60 text-xs font-black text-cyan-100 transition flex items-center justify-between gap-2 shadow-sm">
               <span class="flex items-center gap-1.5"><span>🐟</span><span>Fairy-Stockfish WASM 最優解</span></span>
-              <span id="fairySfReadyTag" class="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-200 shrink-0">MultiPV×3</span>
+              <span id="fairySfReadyTag" class="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-200 shrink-0">PV×1</span>
             </button>
 
-            <!-- #4 Fairy-SF 核心數（Threads）、記憶體（Hash）與 MultiPV 選擇列（預設自動偵測裝置最高安全檔） -->
-            <div id="fairyPerfGroup" class="space-y-1 px-2 py-1.5 rounded-xl bg-slate-950/65 border border-slate-800/85">
-              <div id="fairyThreadsGroup" class="flex flex-wrap items-center gap-1">
-                <span class="text-[10px] font-bold text-slate-400 shrink-0">⚙️ 核心</span>
-                <button type="button" data-threads="1" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">1核</button>
-                <button type="button" data-threads="2" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">2核</button>
-                <button type="button" data-threads="4" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">4核</button>
-                <button type="button" data-threads="8" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">8核</button>
-                <button type="button" data-threads="max" id="fairyMaxThreadsBtn" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">最大</button>
+            <!-- #4 Fairy-SF 核心數（Threads）、記憶體（Hash）、MultiPV 與自動開算選擇列 -->
+            <div id="fairyPerfGroup" class="space-y-1.5 px-2 py-1.5 rounded-xl bg-slate-950/65 border border-slate-800/85">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div id="fairyThreadsGroup" class="flex flex-wrap items-center gap-1">
+                  <span class="text-[10px] font-bold text-slate-400 shrink-0">⚙️ 核心</span>
+                  <button type="button" data-threads="1" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">1核</button>
+                  <button type="button" data-threads="2" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">2核</button>
+                  <button type="button" data-threads="4" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">4核</button>
+                  <button type="button" data-threads="8" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">8核</button>
+                  <button type="button" data-threads="max" id="fairyMaxThreadsBtn" class="fairy-th-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100">最大</button>
+                </div>
+                <button type="button" id="fairyAutoRunBtn" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold border transition bg-emerald-500/25 border-emerald-400/55 text-emerald-100 shrink-0" title="4×4 輪到我方且目前沒有後續路線時，自動啟動 Fairy-Stockfish 開始計算（僅算我方，不算對手）">🔄 自動算：開</button>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <div id="fairyHashGroup" class="flex items-center gap-1">
@@ -1368,16 +1371,10 @@
                   <button type="button" data-hash="512" class="fairy-hash-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300">512M</button>
                 </div>
                 <div id="fairyMultiPvGroup" class="flex items-center gap-1">
-                  <button type="button" data-mpv="1" class="fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300" title="單線極速深算（約快 2–3 倍）">PV×1</button>
-                  <button type="button" data-mpv="3" class="fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100" title="同時比較前 3 佳走法">PV×3</button>
+                  <button type="button" data-mpv="1" class="fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-cyan-500/25 border-cyan-400 text-cyan-100" title="單線極速深算（最強最快，約快 2–3 倍）">PV×1</button>
+                  <button type="button" data-mpv="3" class="fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition bg-slate-900 border-slate-700 text-slate-300" title="同時比較前 3 佳走法">PV×3</button>
                 </div>
               </div>
-            </div>
-
-            <!-- 可選模式按鈕列（無上限持續深算 11→25 步 / 雙核並行必勝專搜） -->
-            <div id="aiDepthBtns" class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-depth="25" data-mode="endless" class="ai-depth-btn py-1.5 px-2 rounded-xl bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/50 text-xs font-extrabold text-fuchsia-100 transition">♾️ 持續深算<br><span class="text-[10px] font-semibold text-fuchsia-300">PVS 11→25步</span></button>
-              <button type="button" data-depth="39" data-mode="parallel" class="ai-depth-btn py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-xs font-extrabold text-amber-100 transition">🔥 雙核必勝<br><span class="text-[10px] font-semibold text-amber-300">Df-pn+PVS並行</span></button>
             </div>
 
             <!-- #12 深度 AI 思考秒數上限選擇列 -->
@@ -1484,8 +1481,8 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.7',
-      APP_BUILD_DATE: '2026.12.31',
+      APP_VERSION: 'v3.8',
+      APP_BUILD_DATE: '2027.01.01',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
       VIEWER_CACHE_KEY: 'ocean_chess_viewer_cache_v1',
@@ -1513,7 +1510,8 @@
       AUTO_FINISH_STAGE_KEY: 'ocean_chess_auto_finish_stage_v1',
       FAIRY_THREADS_KEY: 'ocean_chess_fairy_threads_v2',
       FAIRY_HASH_KEY: 'ocean_chess_fairy_hash_v2',
-      FAIRY_MULTIPV_KEY: 'ocean_chess_fairy_multipv_v1',
+      FAIRY_MULTIPV_KEY: 'ocean_chess_fairy_multipv_v2',
+      FAIRY_AUTO_RUN_KEY: 'ocean_chess_fairy_autorun_v1',
       THREAT_WARN_KEY: 'ocean_chess_threat_warn_v1',
       COORD_RULER_KEY: 'ocean_chess_coord_ruler_v1',
       ACTIVE_MODE_KEY: 'ocean_chess_active_mode_v1',
@@ -7906,10 +7904,11 @@
       let sfInstance = null;
       let initPromise = null;
       let currentVariant = '';
-      let currentMultiPv = 3;
+      let currentMultiPv = 1;
       let desiredThreads = 4;
       let desiredHash = 256;
-      let desiredMultiPv = 3;
+      let desiredMultiPv = 1;
+      let autoRunEnabled = true;
       let appliedThreads = 0;
       let appliedHash = 0;
       let activeListener = null;
@@ -7947,7 +7946,8 @@
         const maxCores = getHardwareMaxCores();
         desiredThreads = getDefaultThreads();
         desiredHash = getDefaultHash();
-        desiredMultiPv = 3;
+        desiredMultiPv = 1;
+        autoRunEnabled = true;
         try {
           const rawT = localStorage.getItem(Config.FAIRY_THREADS_KEY);
           if (rawT === 'max') {
@@ -7960,6 +7960,9 @@
           if ([64, 128, 256, 512].includes(savedH)) desiredHash = savedH;
           const savedMpv = Number(localStorage.getItem(Config.FAIRY_MULTIPV_KEY));
           if ([1, 3].includes(savedMpv)) desiredMultiPv = savedMpv;
+          const savedAuto = localStorage.getItem(Config.FAIRY_AUTO_RUN_KEY);
+          if (savedAuto === '0') autoRunEnabled = false;
+          else if (savedAuto === '1') autoRunEnabled = true;
         } catch (_) {}
       }
       loadSavedPerfOptions();
@@ -7969,13 +7972,14 @@
           threads: desiredThreads,
           hash: desiredHash,
           multiPv: desiredMultiPv,
+          autoRun: autoRunEnabled,
           maxCores: getHardwareMaxCores(),
           loaded: !!sfInstance,
           isolated: isIsolatedReady()
         };
       }
 
-      function setEngineOptions({ threads, hash, multiPv } = {}, persist = true) {
+      function setEngineOptions({ threads, hash, multiPv, autoRun } = {}, persist = true) {
         const maxCores = getHardwareMaxCores();
         if (threads !== undefined) {
           if (threads === 'max') {
@@ -7996,6 +8000,10 @@
         if (multiPv !== undefined && [1, 3].includes(Number(multiPv))) {
           desiredMultiPv = Number(multiPv);
           if (persist) { try { localStorage.setItem(Config.FAIRY_MULTIPV_KEY, String(desiredMultiPv)); } catch (_) {} }
+        }
+        if (autoRun !== undefined) {
+          autoRunEnabled = !!autoRun;
+          if (persist) { try { localStorage.setItem(Config.FAIRY_AUTO_RUN_KEY, autoRunEnabled ? '1' : '0'); } catch (_) {} }
         }
         updatePerfUiButtons();
         updateReadyTag();
@@ -8044,7 +8052,7 @@
           }`;
         });
         document.querySelectorAll('#fairyMultiPvGroup .fairy-mpv-btn').forEach((btn) => {
-          const val = Number(btn.dataset.mpv) || 3;
+          const val = Number(btn.dataset.mpv) || 1;
           const active = val === desiredMultiPv;
           btn.className = `fairy-mpv-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${
             active
@@ -8052,6 +8060,15 @@
               : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
           }`;
         });
+        const autoBtn = document.getElementById('fairyAutoRunBtn');
+        if (autoBtn) {
+          autoBtn.textContent = autoRunEnabled ? '🔄 自動算：開' : '⏸️ 自動算：關';
+          autoBtn.className = `px-1.5 py-0.5 rounded-md text-[10px] font-extrabold border transition shrink-0 ${
+            autoRunEnabled
+              ? 'bg-emerald-500/25 border-emerald-400/55 text-emerald-100'
+              : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+          }`;
+        }
       }
 
       function isIsolatedReady() {
@@ -8066,7 +8083,7 @@
           return;
         }
         if (sfInstance) {
-          tag.textContent = `⚡ WASM·${desiredThreads}核·${desiredHash}M`;
+          tag.textContent = `⚡ WASM·${desiredThreads}核·${desiredHash}M·PV×${desiredMultiPv}`;
         } else if (isIsolatedReady()) {
           tag.textContent = `${desiredThreads}核·${desiredHash}M·PV×${desiredMultiPv}`;
         } else {
@@ -8916,6 +8933,7 @@
       let lastQueriedPos = '';
       let lastRenderPayload = null;
       let visibleOrderedItems = [];
+      let revealInferiorForPos = '';
 
       function stateToDobutsuPos(board, bench, sideStr, cols, rows) {
         if (cols !== 4 || rows !== 3) {
@@ -9227,20 +9245,67 @@
             dtm: Number(m.dtm) || 0,
             isTerminal: !m.to,
             isRecorded: Boolean(recStep),
+            recStep,
             hasHit,
+            isBacktrack: false,
             mv,
             label: stepObj ? stepObj.label : m.move
           };
         });
 
+        // 4×3 輪我方且「全是必敗」時：偵測「走回原路」（把剛走出去的子無吃子退回原位，或回到歷史已出現盤面），自動沉底不排第 1 步
+        const rawWinMoves = parsedMoves.filter((x) => x.result === 'win');
+        const rawDrawMoves = parsedMoves.filter((x) => x.result === 'draw');
+        const rawLossMoves = parsedMoves.filter((x) => x.result === 'loss');
+        if (isMeTurn && rawWinMoves.length === 0 && rawDrawMoves.length === 0 && rawLossMoves.length > 1 && curPosLive && curOpening) {
+          let prevMeStep = null;
+          for (let i = Store.state.path.length - 1; i >= 0; i--) {
+            const ps = Store.state.path[i];
+            if (ps && ps.side === 'me' && ps.move && ps.move.action !== 'pass') {
+              prevMeStep = ps;
+              break;
+            }
+          }
+          const priorHashes = (typeof FastAI !== 'undefined' && typeof FastAI.computeHistoryHashes === 'function')
+            ? FastAI.computeHistoryHashes(curOpening, Store.state.path)
+            : null;
+          for (const item of rawLossMoves) {
+            if (!item.mv) continue;
+            let isRev = false;
+            if (
+              prevMeStep?.move?.action === 'move' &&
+              item.mv.action === 'move' &&
+              !item.mv.capture &&
+              Array.isArray(prevMeStep.move.from) && Array.isArray(prevMeStep.move.to) &&
+              Array.isArray(item.mv.from) && Array.isArray(item.mv.to) &&
+              item.mv.from[0] === prevMeStep.move.to[0] && item.mv.from[1] === prevMeStep.move.to[1] &&
+              item.mv.to[0] === prevMeStep.move.from[0] && item.mv.to[1] === prevMeStep.move.from[1]
+            ) {
+              isRev = true;
+            }
+            let isRepeat = false;
+            if (!isRev && priorHashes && priorHashes.size > 0 && typeof FastAI !== 'undefined') {
+              try {
+                const nb = curPosLive.board.map((p) => ({ ...p }));
+                const nbn = { me: [...curPosLive.bench.me], enemy: [...curPosLive.bench.enemy] };
+                Rules.applyMoveToState(nb, nbn, item.mv, 4);
+                const fp = FastAI.createFastPos(nb, nbn, 'enemy', 4, 3);
+                const h = FastAI.getPosHash(fp);
+                if (priorHashes.has(h)) isRepeat = true;
+              } catch (_) {}
+            }
+            item.isBacktrack = Boolean(isRev || isRepeat);
+          }
+        }
+
         let hiddenSameDtmCount = 0;
         function applySameDtmFilter(sortedItems) {
           if (!filterSameDtm || sortedItems.length <= 1) return sortedItems;
-          // 找出每個「同手數」分組裡是否已有原棋譜錄製的選項
+          // 找出每個「同手數」分組裡是否已有原棋譜錄製的選項（避免走回原路的舊錄把正常步藏掉）
           const hasRecByDtm = new Map();
           for (const it of sortedItems) {
             const k = it.result === 'draw' ? 'draw' : String(it.dtm);
-            if (it.isRecorded) hasRecByDtm.set(k, true);
+            if (it.isRecorded && !it.isBacktrack) hasRecByDtm.set(k, true);
           }
           const out = [];
           for (const it of sortedItems) {
@@ -9262,8 +9327,8 @@
             badgeCls: isMeTurn ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100' : 'bg-rose-500/25 border-rose-400/50 text-rose-100',
             arrowColor: isMeTurn ? '#34d399' : '#fb7185',
             items: applySameDtmFilter(
-              parsedMoves
-                .filter((x) => x.result === 'win')
+              rawWinMoves
+                .slice()
                 .sort((a, b) => (a.dtm - b.dtm) || (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)))
             )
           },
@@ -9274,8 +9339,8 @@
             badgeCls: 'bg-slate-700/80 border-slate-500/60 text-slate-200',
             arrowColor: '#94a3b8',
             items: applySameDtmFilter(
-              parsedMoves
-                .filter((x) => x.result === 'draw')
+              rawDrawMoves
+                .slice()
                 .sort((a, b) => (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)))
             )
           },
@@ -9286,16 +9351,36 @@
             badgeCls: isMeTurn ? 'bg-rose-500/25 border-rose-400/50 text-rose-100' : 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100',
             arrowColor: isMeTurn ? '#fb7185' : '#34d399',
             items: applySameDtmFilter(
-              parsedMoves
-                .filter((x) => x.result === 'loss')
-                .sort((a, b) => (b.dtm - a.dtm) || (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)))
+              rawLossMoves
+                .slice()
+                .sort((a, b) => (Number(a.isBacktrack) - Number(b.isBacktrack)) || (b.dtm - a.dtm) || (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)))
             )
           }
         ];
 
+        // 4×3 輪我方且已有「必勝」步時預設隱藏「和局／必敗」步（若有和局無必勝時預設隱藏必敗步），避免必敗路線干擾
+        const isInferiorExpanded = Boolean(posStr && revealInferiorForPos === posStr);
+        let hiddenInferiorCount = 0;
+        let hasAnyInferiorGroups = false;
+        const hasMeWin = isMeTurn && groups[0].items.length > 0;
+        const hasMeDrawOnly = isMeTurn && !hasMeWin && groups[1].items.length > 0;
+        const visibleGroups = groups.filter((g) => {
+          if (g.items.length === 0) return false;
+          const isInferior = (hasMeWin && (g.kind === 'draw' || g.kind === 'loss'))
+            || (hasMeDrawOnly && g.kind === 'loss');
+          if (isInferior) {
+            hasAnyInferiorGroups = true;
+            if (!isInferiorExpanded) {
+              hiddenInferiorCount += g.items.length;
+              return false;
+            }
+          }
+          return true;
+        });
+
         const moveByIdx = new Map(parsedMoves.map((x) => [x.idx, x]));
         let displayNum = 0;
-        const groupsHtml = groups.filter((g) => g.items.length > 0).map((g) => {
+        const groupsHtml = visibleGroups.map((g) => {
           const rows = g.items.map((item) => {
             displayNum++;
             visibleOrderedItems.push({ item, color: g.arrowColor });
@@ -9311,8 +9396,13 @@
             const recTagHtml = item.isRecorded
               ? '<span class="px-1 py-0.2 rounded bg-sky-500/25 border border-sky-400/55 text-sky-200 text-[9px] font-black shrink-0">📌原錄</span>'
               : '';
+            const backtrackTagHtml = item.isBacktrack
+              ? '<span class="tb-backtrack-badge px-1 py-0.2 rounded bg-slate-800/90 border border-amber-500/45 text-amber-200 text-[9px] font-extrabold shrink-0" title="此步會把剛走出去的子退回原位或重複前面盤面，已自動沉底">↩️回原路</span>'
+              : '';
             const hitBadgeHtml = (!isMeTurn && !isMpOpening && item.hasHit)
-              ? `<span class="tb-hit-badge px-1 py-0.5 rounded bg-orange-500/20 border border-orange-400/45 text-orange-200 text-[9px] font-extrabold shrink-0" title="實戰遇過此敵步（棋盤上已同步高亮落點）">🔥 遇過</span>`
+              ? (Config.READ_ONLY_MODE
+                ? `<span class="tb-hit-badge px-1 py-0.5 rounded bg-orange-500/20 border border-orange-400/45 text-orange-200 text-[9px] font-extrabold shrink-0" title="實戰遇過此敵步（棋盤上已同步高亮落點）">🔥 遇過</span>`
+                : `<button type="button" data-tb-unhit="${item.idx}" class="tb-hit-badge tb-unmark-hit-btn px-1 py-0.5 rounded bg-orange-500/20 hover:bg-rose-600/35 border border-orange-400/45 hover:border-rose-400/60 text-orange-200 hover:text-rose-100 text-[9px] font-extrabold shrink-0 transition" title="實戰遇過此敵步（點擊可取消遇過標記與棋盤橘框高亮）">🔥 遇過</button>`)
               : '';
             const previewBtnHtml = item.mv
               ? `<button type="button" data-tb-prev="${item.idx}" class="tb-preview-btn w-6 h-6 rounded-md bg-slate-800/90 hover:bg-slate-700 text-[10px] text-slate-300 hover:text-sky-200 flex items-center justify-center shrink-0 transition" title="在棋盤預覽箭頭（手機免滑動）">👁️</button>`
@@ -9320,11 +9410,18 @@
             const recordBtnHtml = (!Config.READ_ONLY_MODE && item.mv && !item.isRecorded)
               ? `<button type="button" data-tb-rec="${item.idx}" class="tb-rec-btn px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/45 text-[9px] font-extrabold text-sky-100 shrink-0 transition" title="將這步直接錄入決策樹">✨錄</button>`
               : '';
+            const delRecBtnHtml = (!Config.READ_ONLY_MODE && item.isRecorded)
+              ? `<button type="button" data-tb-delrec="${item.idx}" class="tb-del-rec-btn w-6 h-6 rounded-md bg-rose-950/80 hover:bg-rose-900 border border-rose-500/45 text-[10px] text-rose-200 flex items-center justify-center shrink-0 transition" title="刪除此條原錄路線（同步清除遇過標記，可 Ctrl+Z 復原）">🗑️</button>`
+              : '';
+            const rowToneCls = item.isBacktrack
+              ? 'bg-slate-950/55 border-slate-800/80 opacity-80'
+              : (item.isRecorded ? 'bg-sky-950/45 border-sky-400/45' : (item.hasHit ? 'bg-orange-950/30 border-orange-400/35' : 'bg-slate-950/75 border-slate-800'));
             return `
-              <div data-tb-idx="${item.idx}" data-tb-order="${displayNum}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg ${item.isRecorded ? 'bg-sky-950/45 border-sky-400/45' : (item.hasHit ? 'bg-orange-950/30 border-orange-400/35' : 'bg-slate-950/75 border-slate-800')} hover:bg-slate-900 border hover:border-emerald-400/50 cursor-pointer transition">
+              <div data-tb-idx="${item.idx}" data-tb-order="${displayNum}" data-tb-color="${g.arrowColor}" class="tb-move-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg ${rowToneCls} hover:bg-slate-900 border hover:border-emerald-400/50 cursor-pointer transition">
                 <div class="min-w-0 flex items-center gap-1.5">
                   ${keycapHtml}
                   ${recTagHtml}
+                  ${backtrackTagHtml}
                   <span class="text-[11px] font-extrabold text-slate-100 truncate">${Utils.escapeHtml(item.label)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
@@ -9332,6 +9429,7 @@
                   <span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${g.badgeCls}">${badgeTxt}</span>
                   ${previewBtnHtml}
                   ${recordBtnHtml}
+                  ${delRecBtnHtml}
                 </div>
               </div>
             `;
@@ -9344,6 +9442,12 @@
           `;
         }).join('');
 
+        const inferiorTipHtml = hasAnyInferiorGroups
+          ? (hiddenInferiorCount > 0
+            ? `<button type="button" id="tbRevealInferiorBtn" class="w-full py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-slate-300 transition">👁️ 已隱藏 ${hiddenInferiorCount} 個${hasMeWin ? '必敗／和局' : '必敗'}步（點此展開）</button>`
+            : `<button type="button" id="tbRevealInferiorBtn" class="w-full py-1 rounded-lg bg-slate-900/60 hover:bg-slate-800 border border-slate-700/70 text-[10px] font-bold text-slate-400 transition">🙈 收起${hasMeWin ? '必敗／和局' : '必敗'}步</button>`)
+          : '';
+
         const hiddenTipHtml = hiddenSameDtmCount > 0
           ? `<button type="button" id="tbRevealHiddenBtn" class="w-full py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-slate-300 transition">👁️ 已隱藏 ${hiddenSameDtmCount} 個同速並列步（點此展開全部）</button>`
           : '';
@@ -9354,17 +9458,26 @@
 
         const tipExtra = isMeTurn
           ? '空白鍵走第 1 步・'
-          : (!isMpOpening ? '實戰遇過自動高亮棋盤・' : '');
+          : (!isMpOpening ? (Config.READ_ONLY_MODE ? '實戰遇過自動高亮棋盤・' : '點 🔥遇過 可取消高亮・') : '');
         panel.innerHTML = `
           ${headerHtml}
           <div class="px-2.5 py-1.5 rounded-lg border text-xs font-black ${verdictCls}">${verdictTxt}</div>
-          <div class="text-[10px] text-slate-400">點任一步或按數字鍵 1–9 直接走（${tipExtra}點 👁️／懸停預覽${Config.READ_ONLY_MODE ? '' : '・點 ✨錄 可寫入樹'}）：</div>
+          <div class="text-[10px] text-slate-400">點任一步或按數字鍵 1–9 直接走（${tipExtra}點 👁️／懸停預覽${Config.READ_ONLY_MODE ? '' : '・✨錄／🗑️刪錄'}）：</div>
           <div class="space-y-1.5 sm:max-h-72 sm:overflow-y-auto pr-0.5">${groupsHtml}</div>
+          ${inferiorTipHtml}
           ${hiddenTipHtml}
           ${onePlyNote}
         `;
 
         bindHeaderEvents(panel, posStr);
+
+        const revealInfBtn = panel.querySelector('#tbRevealInferiorBtn');
+        if (revealInfBtn) {
+          revealInfBtn.onclick = () => {
+            revealInferiorForPos = isInferiorExpanded ? '' : posStr;
+            renderPanel(payload);
+          };
+        }
 
         const revealBtn = panel.querySelector('#tbRevealHiddenBtn');
         if (revealBtn) {
@@ -9398,7 +9511,7 @@
             if (curP) UI.drawBoardArrows(curP);
           };
           row.onclick = (e) => {
-            if (e.target && e.target.closest('.tb-rec-btn, .tb-preview-btn')) return;
+            if (e.target && e.target.closest('.tb-rec-btn, .tb-preview-btn, .tb-del-rec-btn, .tb-unmark-hit-btn')) return;
             clearPreviewRowRing();
             Store.state.hoverPreview = null;
             UI.applyHoverOriginHighlight(null);
@@ -9443,6 +9556,59 @@
             Store.state.hoverPreview = null;
             UI.applyHoverOriginHighlight(null);
             Store.commitRecordedMove(item.mv);
+          };
+        });
+
+        // 4×3 終局表單列「🗑️ 刪錄」：刪除原棋譜該步（含後續）並同步清除該步遇過高亮
+        panel.querySelectorAll('.tb-del-rec-btn').forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            if (Config.READ_ONLY_MODE) return;
+            const item = moveByIdx.get(Number(btn.dataset.tbDelrec));
+            const livePos = Store.computePosition(false);
+            if (!item || !livePos || !livePos.node || TreeUtils.isTerminalNode(livePos.node)) return;
+            Store.pushUndoSnapshot(`刪除 4×3 原錄：${item.label}`);
+            if (Array.isArray(livePos.node)) {
+              const idxInNode = livePos.node.findIndex((s) => s && Rules.moveSignature(s) === item.sig);
+              if (idxInNode >= 0) livePos.node.splice(idxInNode, 1);
+              if (livePos.node.length === 0) Store.attachSubtreeAtCurrentPath(null, true);
+            } else if (Rules.moveSignature(livePos.node) === item.sig) {
+              Store.attachSubtreeAtCurrentPath(null, true);
+            }
+            if (livePos.opening?.tbHits?.[posStr]?.[item.sig]) {
+              delete livePos.opening.tbHits[posStr][item.sig];
+              if (Object.keys(livePos.opening.tbHits[posStr]).length === 0) delete livePos.opening.tbHits[posStr];
+              if (Object.keys(livePos.opening.tbHits).length === 0) delete livePos.opening.tbHits;
+            }
+            Store.saveOpenings(true);
+            UI.renderAll();
+            Utils.showToast(`🗑️ 已清除原錄「${item.label}」（可按 Ctrl+Z 復原）`);
+          };
+        });
+
+        // 4×3 點擊「🔥 遇過」直接取消此敵步遇過標記與棋盤橘框高亮
+        panel.querySelectorAll('.tb-unmark-hit-btn').forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            if (Config.READ_ONLY_MODE) return;
+            const item = moveByIdx.get(Number(btn.dataset.tbUnhit));
+            const livePos = Store.computePosition(false);
+            if (!item || !livePos || !livePos.opening) return;
+            Store.pushUndoSnapshot(`取消遇過標記：${item.label}`);
+            if (livePos.opening.tbHits?.[posStr]?.[item.sig]) {
+              delete livePos.opening.tbHits[posStr][item.sig];
+              if (Object.keys(livePos.opening.tbHits[posStr]).length === 0) delete livePos.opening.tbHits[posStr];
+              if (Object.keys(livePos.opening.tbHits).length === 0) delete livePos.opening.tbHits;
+            }
+            if (livePos.node && !TreeUtils.isTerminalNode(livePos.node)) {
+              const list = Array.isArray(livePos.node) ? livePos.node : [livePos.node];
+              for (const s of list) {
+                if (s && Rules.moveSignature(s) === item.sig) s.hitCount = 0;
+              }
+            }
+            Store.saveOpenings(true);
+            UI.renderAll();
+            Utils.showToast(`🔥 已取消「${item.label}」的遇過高亮（可按 Ctrl+Z 復原）`);
           };
         });
 
@@ -11257,9 +11423,11 @@
             Store.state.aiResult = cachedWin;
             UI.renderAiResultPanel();
             Utils.showToast(`⚡ 已秒讀必勝攻略快取（剩 ${Math.ceil(cachedWin.matePlies / 2)} 手必勝・免重算）！`);
+          } else if (typeof FairyEngine !== 'undefined' && FairyEngine.getEngineOptions().autoRun) {
+            Utils.showToast('🐟 已試走未收錄步法，自動啟動 Fairy-Stockfish 幫你算最優解...');
+            if (!Store.state.aiRunning) FairyEngine.runSearch();
           } else {
-            Utils.showToast('🧪 已試走未收錄步法，正在自動啟動持續深算 AI 幫你算最佳應手...');
-            FastAI.runDeepAiSearch(25, { mode: 'endless' });
+            Utils.showToast(`🧪 已試走：${candidateStep.label}（不影響原棋譜）`);
           }
         } else if (!ended) {
           Utils.showToast(is4x3Board ? `🦁 已走：${candidateStep.label}` : `🧪 已試走：${candidateStep.label}（不影響原棋譜）`);
@@ -14150,6 +14318,11 @@
         const stopBtn = barEl.querySelector('#quickStopAiBtn');
         if (stopBtn) {
           stopBtn.onclick = () => {
+            const curP = Store.computePosition(false);
+            if (curP) {
+              const fp = FastAI.createFastPos(curP.board, curP.bench, curP.turnSide, curP.cols, curP.rows);
+              Store.state.aiDismissedHash = FastAI.getPosHash(fp);
+            }
             Store.stopDeepAi();
             Utils.showToast('⏹ 已停止深度計算，保留目前最佳結果');
             UI.renderAiResultPanel();
@@ -14451,13 +14624,12 @@
         }
         const cnt = FastAI.getProvenCacheSize();
         const staticCnt = typeof FastAI.getStaticProvenSize === 'function' ? FastAI.getStaticProvenSize() : 0;
-        if (cnt > 0) {
+        const localCnt = Math.max(0, cnt - staticCnt);
+        if (localCnt > 0) {
           badge.classList.remove('hidden');
-          const fmt = cnt >= 10000 ? `${(cnt / 10000).toFixed(1)}萬` : cnt.toLocaleString();
-          badge.textContent = staticCnt > 0 ? `⚡ 4×3表 ${fmt} 盤` : `⚡ 已記 ${fmt} 盤`;
-          badge.title = staticCnt > 0
-            ? `內建 4×3 數學終局最佳解 ${staticCnt.toLocaleString()} 盤 + 本機必勝快取 ${(cnt - staticCnt).toLocaleString()} 盤`
-            : `本機必勝快取 ${cnt.toLocaleString()} 盤`;
+          const fmt = localCnt >= 10000 ? `${(localCnt / 10000).toFixed(1)}萬` : localCnt.toLocaleString();
+          badge.textContent = `⚡ 已記 ${fmt} 盤`;
+          badge.title = `本機 4×4 必勝快取 ${localCnt.toLocaleString()} 盤`;
         } else {
           badge.classList.add('hidden');
         }
@@ -14705,7 +14877,7 @@
         if (forceBtn) {
           forceBtn.onclick = () => {
             Store.state.aiDismissedHash = null;
-            FastAI.runDeepAiSearch(21, { mode: 'endless', forceRecalc: true });
+            if (typeof FairyEngine !== 'undefined') FairyEngine.runSearch();
           };
         }
 
@@ -14974,18 +15146,44 @@
         const actionEl = document.getElementById('rightActionPanel');
         if (actionEl) actionEl.classList.remove('hidden', 'lg:block');
 
-        // 未收尾／試走節點輪到我方時：自動 0ms 秒查必勝攻略快取（免手動重算！）
-        if (pos && !st.aiRunning && !st.aiResult && pos.turnSide === 'me') {
+        // 未收尾／試走節點輪到我方時：先 0ms 秒查必勝攻略快取；4×4 若無快取且開啟自動算則自動啟動 Fairy-Stockfish（僅算我方，不算對手）
+        if (UI._autoFairyTimer) {
+          clearTimeout(UI._autoFairyTimer);
+          UI._autoFairyTimer = null;
+        }
+        if (pos && !st.aiRunning && !st.aiResult && !st.recordMode && !pos.winner && pos.turnSide === 'me') {
           const lastStep = st.path.length > 0 ? st.path[st.path.length - 1] : null;
-          const isUnfinishedLeaf = !pos.node || (TreeUtils.isTerminalNode(pos.node) && pos.node.win === 'ongoing');
-          if (isUnfinishedLeaf && !lastStep?._sandboxEnded && FastAI.getProvenCacheSize() > 0) {
+          const isUnfinishedLeaf = !pos.node
+            || (TreeUtils.isTerminalNode(pos.node) && pos.node.win === 'ongoing')
+            || (Array.isArray(pos.node) && pos.node.length === 0);
+          if (isUnfinishedLeaf && !lastStep?._sandboxEnded) {
             const fp = FastAI.createFastPos(pos.board, pos.bench, 'me', pos.cols, pos.rows);
             const curH = FastAI.getPosHash(fp);
             if (st.aiDismissedHash !== curH) {
-              const cachedWin = FastAI.lookupProvenWin(pos.board, pos.bench, 'me', pos.cols, pos.rows);
+              const cachedWin = FastAI.getProvenCacheSize() > 0
+                ? FastAI.lookupProvenWin(pos.board, pos.bench, 'me', pos.cols, pos.rows)
+                : null;
               if (cachedWin) {
                 st.aiResult = cachedWin;
                 if (UI.isMobileViewport()) UI.setMobileAiExpanded(true);
+              } else if (pos.cols === 4 && pos.rows === 4 && typeof FairyEngine !== 'undefined' && FairyEngine.getEngineOptions().autoRun) {
+                const snapH = curH;
+                UI._autoFairyTimer = setTimeout(() => {
+                  UI._autoFairyTimer = null;
+                  const curP = Store.computePosition(false);
+                  if (!curP || curP.cols !== 4 || curP.rows !== 4 || curP.turnSide !== 'me' || curP.winner) return;
+                  if (Store.state.aiRunning || Store.state.aiResult || Store.state.recordMode) return;
+                  if (typeof FairyEngine === 'undefined' || !FairyEngine.getEngineOptions().autoRun) return;
+                  const curNode = curP.node;
+                  const stillNoRoute = !curNode
+                    || (TreeUtils.isTerminalNode(curNode) && curNode.win === 'ongoing')
+                    || (Array.isArray(curNode) && curNode.length === 0);
+                  if (!stillNoRoute) return;
+                  const curFp = FastAI.createFastPos(curP.board, curP.bench, 'me', curP.cols, curP.rows);
+                  const liveH = FastAI.getPosHash(curFp);
+                  if (liveH !== snapH || Store.state.aiDismissedHash === liveH) return;
+                  FairyEngine.runSearch();
+                }, 80);
               }
             }
           }
@@ -15082,14 +15280,9 @@
                 </div>
               ` : ''}
               ${!sandboxEnded ? `
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button type="button" id="quickAiDeepTermBtn" class="py-2 px-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-[11px] font-extrabold text-cyan-100 transition">
-                    🐟 Fairy-SF 最優解
-                  </button>
-                  <button type="button" id="quickAiDfpnTermBtn" class="py-2 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-[11px] font-extrabold text-amber-100 transition">
-                    🔥 雙核必勝
-                  </button>
-                </div>
+                <button type="button" id="quickAiDeepTermBtn" class="w-full py-2 px-2 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-xs font-extrabold text-cyan-100 transition">
+                  🐟 Fairy-Stockfish 最優解
+                </button>
               ` : ''}
             `;
             const exitBtn = actionEl.querySelector('#exitSandboxBtn');
@@ -15113,9 +15306,10 @@
               };
             }
             const aiDeepBtn = actionEl.querySelector('#quickAiDeepTermBtn');
-            if (aiDeepBtn) aiDeepBtn.onclick = () => FairyEngine.runSearch();
-            const aiParBtn = actionEl.querySelector('#quickAiDfpnTermBtn');
-            if (aiParBtn) aiParBtn.onclick = () => FastAI.runDeepAiSearch(39, { mode: 'parallel' });
+            if (aiDeepBtn) aiDeepBtn.onclick = () => {
+              Store.state.aiDismissedHash = null;
+              FairyEngine.runSearch();
+            };
           } else {
             actionEl.innerHTML = `
               ${isFalseWin ? `
@@ -17495,7 +17689,7 @@
       openVersionModal() {
         const isoOk = typeof window !== 'undefined' && !!window.crossOriginIsolated;
         const sabOk = typeof SharedArrayBuffer !== 'undefined';
-        const opts = typeof FairyEngine !== 'undefined' ? FairyEngine.getEngineOptions() : { threads: 4, hash: 256, multiPv: 3 };
+        const opts = typeof FairyEngine !== 'undefined' ? FairyEngine.getEngineOptions() : { threads: 4, hash: 256, multiPv: 1, autoRun: true };
         Modals.openModal(
           `📦 系統版本與快取管理（${Config.APP_VERSION}）`,
           `
@@ -17509,18 +17703,17 @@
                   模式：<strong>${Config.READ_ONLY_MODE ? '👀 朋友唯讀分享版 (viewer.html)' : '✏️ 編輯版 (index.html)'}</strong>
                 </div>
                 <div class="text-[11px] text-slate-300">
-                  Fairy-Stockfish WASM：${sabOk && isoOk ? `<span class="text-emerald-300 font-extrabold">✅ 已就緒（${opts.threads}核 / Hash ${opts.hash}MB / PV×${opts.multiPv || 3}）</span>` : '<span class="text-amber-300 font-bold">⚙️ 備援雙核模式（需 HTTPS + COI）</span>'}
+                  Fairy-Stockfish WASM：${sabOk && isoOk ? `<span class="text-emerald-300 font-extrabold">✅ 已就緒（${opts.threads}核 / Hash ${opts.hash}MB / PV×${opts.multiPv || 1}${opts.autoRun ? '・自動算開' : ''}）</span>` : '<span class="text-amber-300 font-bold">⚙️ 備援雙核模式（需 HTTPS + COI）</span>'}
                 </div>
               </div>
 
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>🧹 一鍵清理全部未收尾（4×3 ＋ 4×4）</strong>：於 <code>📦 檔案</code> 選單與 <code>🩺 收尾健檢</code> 新增「清理全部未收尾」，往上修剪至最近分岔口清除死胡同未收尾殘枝，100% 保留已必勝收尾路線、開局外殼、多人敵先手骨架與 4×3 遇過棋盤高亮（支援 <code>Ctrl+Z</code> 復原）</li>
-                  <li><strong>🔥 4×3 精簡二元遇過標記 ＋ 棋盤直點高亮</strong>：4×3 移除多餘的次數與百分比顯示，改為簡潔 <code>🔥 遇過</code> 標記，並在棋盤上直接橘框高亮曾遇過的敵步落點（點擊落點或選棋皆可直接推進且不再堆積未收尾）</li>
-                  <li><strong>🦁 4×3 終局表全整合（桌機＋手機）</strong>：移除下方重複的「對手走了哪一步」與「我方必勝正解」卡片，支援數字鍵 <code>1</code>–<code>9</code> 與 <code>Space</code> 直接出步，排序維持最能贏優先</li>
-                  <li><strong>🚀 4×4 Fairy-Stockfish 解放最高規格</strong>：預設自動啟用裝置最高核心（最高 16 核）＋ <code>256M/512M</code> 高容量 Hash，支援 <code>PV×1</code> 單線極速／<code>PV×3</code> 切換與記憶體安全回退保護</li>
-                  <li><strong>🏷️ 統一開局命名＋手機釘盤</strong>：啟動預設跳 4×3 基礎開局，棋盤格內手數熱力標記＋觸控 <code>👁️</code> 箭頭預覽</li>
+                  <li><strong>🐟 4×4 純 Fairy-Stockfish 最強模式</strong>：移除舊版「持續深算／雙核必勝」按鈕，預設改為 <code>PV×1</code> 單線極速（快 2–3 倍）＋最大核心＋高容量 Hash＋無上限思考；輪到我方且無後續路線時<strong>自動啟動計算</strong>（絕不算對手回合，附 <code>🔄 自動算</code> 開關與停算不重跑保護）</li>
+                  <li><strong>🦁 4×3 終局表智慧過濾（藏必敗 ＋ 退回原路沉底）</strong>：4×3 輪我方只要已有必勝步，預設自動隱藏必敗／和局步（可點展開）；全是必敗時自動偵測「把剛走出的子退回原位／重複盤面」，標上 <code>↩️回原路</code> 並沉底不排第 1 步</li>
+                  <li><strong>🗑️ 4×3 單列刪錄 ＋ 點 <code>🔥 遇過</code> 取消高亮</strong>：編輯版於終局表原錄列新增 <code>🗑️</code> 直接移除該條原錄，點擊 <code>🔥 遇過</code> 徽章可立即取消該步遇過標記與棋盤橘框高亮（皆支援 <code>Ctrl+Z</code> 復原）</li>
+                  <li><strong>🧹 一鍵清理全部未收尾（4×3 ＋ 4×4）</strong>：於 <code>📦 檔案</code> 與 <code>🩺 收尾健檢</code> 往上修剪清除所有未收尾殘枝，保留必勝路線、開局外殼與 4×3 遇過高亮</li>
                 </ul>
               </div>
 
@@ -20272,6 +20465,17 @@
             Utils.showToast(mpv === 1 ? '⚡ 已切為 PV×1 單線極速模式（深算更快）' : '🔎 已切為 PV×3 前 3 佳比較模式');
           };
         });
+        bindClick('fairyAutoRunBtn', () => {
+          const nextAuto = !FairyEngine.getEngineOptions().autoRun;
+          FairyEngine.setEngineOptions({ autoRun: nextAuto }, true);
+          if (nextAuto) {
+            Store.state.aiDismissedHash = null;
+            Utils.showToast('🔄 已開啟 4×4 無路線自動開算（僅輪到我方時自動啟動 Fairy）');
+            UI.renderRightPanel();
+          } else {
+            Utils.showToast('⏸️ 已暫停 4×4 自動開算（仍可手動點 Fairy 計算）');
+          }
+        });
 
         document.querySelectorAll('#aiTimeLimitGroup .ai-limit-btn').forEach((btn) => {
           btn.onclick = () => {
@@ -20413,16 +20617,12 @@
           if (typeof DobutsuTablebase !== 'undefined') DobutsuTablebase.openAndQuery();
         });
 
-        document.querySelectorAll('#aiDepthBtns .ai-depth-btn').forEach((btn) => {
-          btn.onclick = () => {
-            Store.state.aiDismissedHash = null;
-            FastAI.runDeepAiSearch(Number(btn.dataset.depth) || 25, {
-              mode: btn.dataset.mode || 'endless'
-            });
-          };
-        });
-
         bindClick('stopAiBtn', () => {
+          const curP = Store.computePosition(false);
+          if (curP) {
+            const fp = FastAI.createFastPos(curP.board, curP.bench, curP.turnSide, curP.cols, curP.rows);
+            Store.state.aiDismissedHash = FastAI.getPosHash(fp);
+          }
           Store.stopDeepAi();
           Utils.showToast('⏹ 已停止深度計算，保留目前最佳結果');
           UI.renderAiResultPanel();
