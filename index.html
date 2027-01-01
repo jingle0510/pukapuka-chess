@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.11</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.12</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1132,7 +1132,7 @@
       <div id="mpFirstTurnBar" class="hidden bg-violet-950/40 border border-violet-500/40 rounded-xl p-2 space-y-1.5">
         <div class="flex items-center justify-between text-[10px] font-extrabold text-violet-200">
           <span>⚔️ 多人先／後手切換</span>
-          <span class="text-slate-400 font-bold">開局共用・不計統計</span>
+          <span class="text-slate-400 font-bold">僅限 4×3 基礎開局</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
           <button type="button" data-turn="me" class="mp-turn-btn py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-sky-500/30 border-sky-400 text-sky-100">🔵 我方先手</button>
@@ -1141,13 +1141,13 @@
       </div>
 
       <!-- 手機／平板專屬：篩到唯一定位自動載入並關閉抽屜 -->
-      <label class="lg:hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-sky-950/45 border border-sky-500/35 text-[11px] font-bold text-sky-100 cursor-pointer select-none">
+      <label id="autoOpenSingleWrap" class="lg:hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-sky-950/45 border border-sky-500/35 text-[11px] font-bold text-sky-100 cursor-pointer select-none">
         <span>⚡ 雙王篩到剩 1 組開局時自動載入</span>
         <input id="autoOpenSingleToggle" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400 cursor-pointer shrink-0" />
       </label>
 
       <!-- 1. 規格篩選 -->
-      <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5 space-y-2">
+      <div id="sizeFilterCard" class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5 space-y-2">
         <div class="text-[11px] font-bold text-slate-400">1. 棋盤規格篩選</div>
         <div id="sizeFilterGroup" class="grid grid-cols-3 gap-1.5">
           <button type="button" data-size="all" class="size-btn py-1.5 rounded-lg text-xs font-bold border transition bg-sky-500/25 border-sky-400 text-sky-100">全部 (0)</button>
@@ -1157,7 +1157,7 @@
       </div>
 
       <!-- 2. 圖形化雙王點選迷你棋盤 -->
-      <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5 space-y-2">
+      <div id="kingFilterCard" class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div class="text-[11px] font-bold text-slate-400">2. 點選棋盤快篩雙王位置</div>
           <button id="clearKingFilterBtn" type="button" class="px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-[10px] font-bold transition">
@@ -1195,7 +1195,7 @@
 
       <!-- 開局列表 -->
       <div class="space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-1.5 px-1">
+        <div id="openingSortBar" class="flex flex-wrap items-center justify-between gap-1.5 px-1">
           <span id="openingSortHint" class="text-[11px] text-amber-300/90 font-semibold">⭐ 釘選優先・🔥 依實戰次數排序</span>
           <div id="openingSortControls" class="flex items-center gap-1">
             <button id="sortPlayCountBtn" type="button" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition bg-amber-500/25 border-amber-400 text-amber-100">🔥 實戰優先</button>
@@ -1470,7 +1470,7 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.11',
+      APP_VERSION: 'v3.12',
       APP_BUILD_DATE: '2027.01.01',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
@@ -11005,16 +11005,34 @@
         return Store.isUsingEnemyFirstTree() ? 'enemy' : 'me';
       },
 
-      // 確保目前選中的開局與 activeMode（單人／多人）一致（多人區共用全部單人開局＋多人專屬開局）
+      // 確保目前選中的開局與 activeMode（單人／多人）一致；多人對戰固定鎖定 4×3 基礎開局，觀看版不開放多人模式
       syncActiveOpeningForMode() {
         const st = Store.state;
+        if (Config.READ_ONLY_MODE) st.activeMode = 'solo';
         const mode = st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
+        if (mode === 'multiplayer') {
+          const basic4x3Idx = Store.openings.findIndex((o) => o && Rules.isStandard4x3BasicOpening(o));
+          const targetIdx = basic4x3Idx >= 0 ? basic4x3Idx : Rules.findBasicOpeningIndex(Store.openings, { mode: 'multiplayer' });
+          if (st.openingIndex === targetIdx && targetIdx >= 0) return targetIdx;
+          st.openingIndex = targetIdx;
+          st.path = [];
+          st.countedWinInCurrentRun = false;
+          st.countedBranchHitsInRun.clear();
+          st.recordMode = false;
+          st.replaceMode = false;
+          st.multiTargetPicker = null;
+          st.navSelectedFrom = null;
+          st.navSelectedDrop = null;
+          st.revealColdForNode = null;
+          st.aiResult = null;
+          st.aiDismissedHash = null;
+          st.pvPreviewIndex = null;
+          return targetIdx;
+        }
         const curOp = Store.openings[st.openingIndex];
-        const curValid = !!curOp && (mode === 'multiplayer' || Rules.getOpeningMode(curOp) === 'solo');
+        const curValid = !!curOp && Rules.getOpeningMode(curOp) === 'solo';
         if (curValid) return st.openingIndex;
-        const matchIdx = mode === 'multiplayer'
-          ? (Store.openings.length > 0 ? 0 : -1)
-          : Store.openings.findIndex((o) => o && Rules.getOpeningMode(o) === 'solo');
+        const matchIdx = Store.openings.findIndex((o) => o && Rules.getOpeningMode(o) === 'solo');
         st.openingIndex = matchIdx;
         st.path = [];
         st.countedWinInCurrentRun = false;
@@ -11033,7 +11051,7 @@
 
       setActiveMode(mode, options = {}) {
         const { persist = true, silent = false } = options || {};
-        const nextMode = mode === 'multiplayer' ? 'multiplayer' : 'solo';
+        const nextMode = !Config.READ_ONLY_MODE && mode === 'multiplayer' ? 'multiplayer' : 'solo';
         const prevSlot = Store.isUsingEnemyFirstTree() ? 'enemy' : 'me';
         const changed = Store.state.activeMode !== nextMode;
         Store.stopDeepAi();
@@ -11041,7 +11059,7 @@
         Store.state.filterSize = 'all';
         Store.state.filterMeKing = null;
         Store.state.filterEnemyKing = null;
-        if (persist) {
+        if (persist && !Config.READ_ONLY_MODE) {
           try { localStorage.setItem(Config.ACTIVE_MODE_KEY, nextMode); } catch (_) {}
         }
         const prevOpIdx = Store.state.openingIndex;
@@ -11065,7 +11083,7 @@
         UI.renderAll();
         if (!silent && changed) {
           const turnDesc = Store.state.mpFirstTurn === 'enemy' ? '對方先手（獨立後手樹）' : '我方先手（保留單人路徑）';
-          Utils.showToast(nextMode === 'multiplayer' ? `👥 已切換至多人對戰區・${turnDesc}（不計入統計）` : '🤖 已切回單人開局區');
+          Utils.showToast(nextMode === 'multiplayer' ? `👥 已切換至多人對戰區（4×3 基礎開局）・${turnDesc}` : '🤖 已切回單人開局區');
         }
       },
 
@@ -13844,10 +13862,15 @@
 
       getFilteredOpenings() {
         const st = Store.state;
-        const activeMode = st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
+        const activeMode = !Config.READ_ONLY_MODE && st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
+        if (activeMode === 'multiplayer') {
+          const basic4x3Idx = Store.openings.findIndex((op) => op && Rules.isStandard4x3BasicOpening(op));
+          const targetIdx = basic4x3Idx >= 0 ? basic4x3Idx : Rules.findBasicOpeningIndex(Store.openings, { mode: 'multiplayer' });
+          return targetIdx >= 0 && Store.openings[targetIdx] ? [{ op: Store.openings[targetIdx], idx: targetIdx }] : [];
+        }
         return Store.openings.map((op, idx) => ({ op, idx })).filter(({ op }) => {
-          // 單人區僅顯示單人開局；多人區共用全部單人開局＋多人專屬開局
-          if (activeMode === 'solo' && Rules.getOpeningMode(op) !== 'solo') return false;
+          // 單人區僅顯示單人開局
+          if (Rules.getOpeningMode(op) !== 'solo') return false;
           if (st.filterSize !== 'all' && op.size !== st.filterSize) return false;
           const meK = (op.initial?.board || []).find((p) => p.side === 'me' && p.type === 'K');
           const enK = (op.initial?.board || []).find((p) => p.side === 'enemy' && p.type === 'K');
@@ -13860,11 +13883,23 @@
       renderLeftPanel(options = {}) {
         const { fromUserFilter = false } = options || {};
         const st = Store.state;
-        const activeMode = st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
+        const activeMode = !Config.READ_ONLY_MODE && st.activeMode === 'multiplayer' ? 'multiplayer' : 'solo';
         const isMultiplayerMode = activeMode === 'multiplayer';
         const mpTurn = st.mpFirstTurn === 'enemy' ? 'enemy' : 'me';
         const soloOps = Store.openings.filter((op) => Rules.getOpeningMode(op) === 'solo');
-        const modeOps = isMultiplayerMode ? Store.openings : soloOps;
+        const modeOps = isMultiplayerMode ? UI.getFilteredOpenings().map((x) => x.op) : soloOps;
+
+        // 多人對戰固定僅 4×3 基礎開局：自動隱藏尺寸篩選、王位置過濾器、排序列與新增開局
+        ['sizeFilterCard', 'kingFilterCard', 'openingSortBar', 'filteredCountBadge'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', isMultiplayerMode);
+        });
+        const autoOpenWrap = document.getElementById('autoOpenSingleWrap');
+        if (autoOpenWrap) autoOpenWrap.classList.toggle('hidden', isMultiplayerMode);
+        if (!Config.READ_ONLY_MODE) {
+          const newOpBtn = document.getElementById('newOpeningBtn');
+          if (newOpBtn) newOpBtn.classList.toggle('hidden', isMultiplayerMode);
+        }
 
         // 同步頂部與左側單人／多人切換按鈕樣式
         const modeSwitchBtn = document.getElementById('modeSwitchBtn');
@@ -13881,7 +13916,7 @@
         document.querySelectorAll('#sidebarModeSwitchGroup .mode-tab-btn').forEach((btn) => {
           const m = btn.dataset.mode === 'multiplayer' ? 'multiplayer' : 'solo';
           const isAct = m === activeMode;
-          btn.textContent = m === 'multiplayer' ? '👥 多人區' : `🤖 單人區 (${soloOps.length})`;
+          btn.textContent = m === 'multiplayer' ? '👥 多人區 (4×3)' : `🤖 單人區 (${soloOps.length})`;
           btn.className = `mode-tab-btn py-1.5 rounded-lg text-xs font-extrabold border transition ${
             isAct
               ? (m === 'multiplayer'
@@ -13913,7 +13948,7 @@
         const subEl = document.getElementById('headerSubtitle');
         if (subEl) {
           if (isMultiplayerMode) {
-            subEl.textContent = `${Config.READ_ONLY_MODE ? '唯讀分享版 ' : ''}${Config.APP_VERSION}・👥 多人對戰區・${mpTurn === 'enemy' ? '🟠 對方先手（獨立後手樹）' : '🔵 我方先手（保留單人路徑）'}・不計入統計`;
+            subEl.textContent = `${Config.APP_VERSION}・👥 多人對戰區（僅 4×3 基礎開局）・${mpTurn === 'enemy' ? '🟠 對方先手（獨立後手樹）' : '🔵 我方先手（保留單人路徑）'}・不計入統計`;
           } else {
             subEl.textContent = Config.READ_ONLY_MODE
               ? `唯讀分享版 ${Config.APP_VERSION}・已同步 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・4×3 終局表全解`
@@ -19179,10 +19214,10 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>🔁 即時和局警戒條（4×3 ＋ 4×4）</strong>：自動追蹤同盤面重複次數，出現第 2 次或下一步將觸發三次重複和棋（千日手）時，棋盤上方立即亮出警示提醒改路徑</li>
-                  <li><strong>🔀 4×4 Fairy-SF 原生歷史感知 ＋ 主動避和</strong>：送給引擎的盤面附帶完整已走歷史步；若首選步會走向和棋，自動補跑 <code>PV×3</code> 改推不會落入必敗（非必敗且評分 &gt; -250）的替代路徑；若改路都會落入必敗則誠實保留保和步並說明</li>
-                  <li><strong>🦁 4×3 終局表重複標記與避和</strong>：輪我方走完會重複盤面自動標示 <code>🔁重複(2)</code>／<code>🤝將和局</code>，有必勝或不敗替代步時自動避開，並於原錄將直接和棋時即時警示</li>
-                  <li><strong>⚡ 4×3 原錄非最快提醒 ＋ 背景預抓 ＋ 一鍵查非最快</strong>：承襲 v3.10 全套極速終局表與精簡介面</li>
+                  <li><strong>👥 多人對戰區鎖定「4×3 基礎開局」</strong>：切到多人區自動跳轉並僅顯示標準 <code>4×3 基礎開局</code>，自動隱藏尺寸篩選、王位置過濾器、排序與新增開局，保留 <code>🔵 我方先手 / 🟠 對方先手</code> 一鍵切換</li>
+                  <li><strong>👀 觀看版移除多人模式</strong>：朋友唯讀分享版（<code>viewer.html</code>）移除多人切換與介面、全程專注單人開局導航</li>
+                  <li><strong>🔁 即時和局警戒 ＋ Fairy-SF 主動避和</strong>：承襲 v3.11 盤面重複次數警示、完整歷史步傳入引擎、自動 <code>PV×3</code> 避和（改路皆必敗則保和）與 4×3 終局表重複標記</li>
+                  <li><strong>⚡ 4×3 終局表極速體驗</strong>：原錄非最快即時提醒、下一步背景預抓、同速最少應手排序與一鍵 <code>🔍 查非最快</code></li>
                 </ul>
               </div>
 
@@ -21634,7 +21669,12 @@
           'pruneAllOngoingBtn',
           'fileMenuWrap',
           'newOpeningBtn',
-          'crossSyncBanner'
+          'crossSyncBanner',
+          'modeSwitchBtn',
+          'sidebarModeSwitchGroup',
+          'mpFirstTurnBar',
+          'openingModeBadge',
+          'openingFirstTurnBadge'
         ].forEach((id) => {
           const el = bodyHost.querySelector(`#${id}`);
           if (el) el.remove();
@@ -21705,7 +21745,10 @@
           'id="pruneAllOngoingBtn"',
           'id="fileMenuWrap"',
           'id="newOpeningBtn"',
-          'id="crossSyncBanner"'
+          'id="crossSyncBanner"',
+          'id="modeSwitchBtn"',
+          'id="sidebarModeSwitchGroup"',
+          'id="mpFirstTurnBar"'
         ];
         for (const pat of forbiddenPatterns) {
           if (finalHtml.includes(pat)) {
@@ -21770,7 +21813,12 @@
           'openImportModalBtn',
           'unifyOpeningNamesBtn',
           'pruneAllOngoingBtn',
-          'newOpeningBtn'
+          'newOpeningBtn',
+          'modeSwitchBtn',
+          'sidebarModeSwitchGroup',
+          'mpFirstTurnBar',
+          'openingModeBadge',
+          'openingFirstTurnBadge'
         ].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.classList.add('hidden');
@@ -22277,8 +22325,12 @@
             st.unsavedChanges = Number(localStorage.getItem(Config.UNSAVED_KEY) || '0');
             st.lastSyncedCloudMeta = Store.loadCloudSyncMeta();
           }
-          st.activeMode = localStorage.getItem(Config.ACTIVE_MODE_KEY) === 'multiplayer' ? 'multiplayer' : 'solo';
-          st.mpFirstTurn = localStorage.getItem(Config.MP_FIRST_TURN_KEY) === 'enemy' ? 'enemy' : 'me';
+          st.activeMode = Config.READ_ONLY_MODE
+            ? 'solo'
+            : (localStorage.getItem(Config.ACTIVE_MODE_KEY) === 'multiplayer' ? 'multiplayer' : 'solo');
+          st.mpFirstTurn = Config.READ_ONLY_MODE
+            ? 'me'
+            : (localStorage.getItem(Config.MP_FIRST_TURN_KEY) === 'enemy' ? 'enemy' : 'me');
           st.hideZeroHit = localStorage.getItem(Config.HIDE_ZERO_HIT_KEY) !== '0';
           st.openingSortMode = localStorage.getItem(Config.OPENING_SORT_KEY) || 'playCount';
           st.sortBranchesByHit = localStorage.getItem(Config.BRANCH_SORT_KEY) !== '0';
