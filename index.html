@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.10</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.11</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1263,6 +1263,7 @@
         </div>
 
         <div id="kingThreatBanner" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-950/75 border border-rose-500/70 text-rose-100 text-[11px] font-extrabold flex items-center justify-between gap-2"></div>
+        <div id="drawRepetitionBanner" class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex flex-wrap items-center justify-between gap-2"></div>
 
         <!-- #8 AI 主變線逐步預覽橫幅 -->
         <div id="pvPreviewBanner" class="hidden px-2.5 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-400/70 text-cyan-100 text-[11px] font-extrabold flex flex-wrap items-center justify-between gap-2"></div>
@@ -1469,7 +1470,7 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.10',
+      APP_VERSION: 'v3.11',
       APP_BUILD_DATE: '2027.01.01',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
@@ -3656,6 +3657,152 @@
         });
 
         return enriched;
+      },
+
+      // 追蹤從開局到目前路徑中每個盤面（盤面＋備戰區＋輪誰）出現次數，用於和局警戒與 AI 避和
+      computePathRepetitionState(opening, pathSteps = [], startSide = 'me') {
+        const counts = new Map();
+        if (!opening || !opening.initial) {
+          return { counts, currentHash: '', currentCount: 0 };
+        }
+        const cols = opening.cols || 4;
+        const rows = opening.rows || 3;
+        const b = (opening.initial.board || []).map((p) => ({ ...p }));
+        const bn = {
+          me: [...(opening.initial.bench?.me || [])],
+          enemy: [...(opening.initial.bench?.enemy || [])]
+        };
+        let side = startSide === 'enemy' ? 'enemy' : 'me';
+        let curHash = Rules.hashBoardState(b, bn, side, cols, rows);
+        counts.set(curHash, 1);
+
+        for (const step of (Array.isArray(pathSteps) ? pathSteps : [])) {
+          if (!step) continue;
+          const mv = step.move ? step.move : step;
+          if (!mv || mv.action === 'pass') {
+            side = (step.side || side) === 'me' ? 'enemy' : 'me';
+            continue;
+          }
+          Rules.applyMoveToState(b, bn, { side: step.side || side, move: mv }, cols);
+          side = (step.side || side) === 'me' ? 'enemy' : 'me';
+          curHash = Rules.hashBoardState(b, bn, side, cols, rows);
+          counts.set(curHash, (counts.get(curHash) || 0) + 1);
+        }
+        return {
+          counts,
+          currentHash: curHash,
+          currentCount: counts.get(curHash) || 1
+        };
+      },
+
+      // 模擬走一步後該盤面的累計出現次數（2 = 重複第 2 次警告；3+ = 立即觸發三次重複和棋）
+      getMoveRepetitionAfter(board, bench, side, cols, rows, mv, repCounts) {
+        if (!mv || mv.action === 'pass') return { nextHash: '', nextCount: 1 };
+        const b2 = (board || []).map((p) => ({ ...p }));
+        const bn2 = { me: [...(bench?.me || [])], enemy: [...(bench?.enemy || [])] };
+        Rules.applyMoveToState(b2, bn2, { side, move: mv }, cols);
+        const nextSide = side === 'me' ? 'enemy' : 'me';
+        const nextHash = Rules.hashBoardState(b2, bn2, nextSide, cols, rows);
+        const prev = repCounts instanceof Map ? (repCounts.get(nextHash) || 0) : 0;
+        return { nextHash, nextCount: prev + 1 };
+      },
+
+      // AI 避和決策器：若首選步會走向重複和棋，尋找不會落入必敗（非必敗且評分 > lossThresholdCp）的替代步改路；否則保留保和步
+      applyDrawAvoidanceToCandidates(posInfo, candidates, repCounts, lossThresholdCp = -250) {
+        if (!posInfo || !Array.isArray(candidates) || candidates.length === 0) {
+          return {
+            candidates: [],
+            originalTop: null,
+            chosenTop: null,
+            avoidedDraw: false,
+            keptDrawToAvoidLoss: false,
+            needsMultiPvCheck: false
+          };
+        }
+        const cols = posInfo.cols || 4;
+        const rows = posInfo.rows || 4;
+        const side = posInfo.turnSide || 'me';
+        const annotated = candidates.map((c) => {
+          const mv = c && c.move ? c.move : (c?.pv?.[0] || null);
+          const repAfter = mv
+            ? Rules.getMoveRepetitionAfter(posInfo.board, posInfo.bench, side, cols, rows, mv, repCounts)
+            : { nextHash: '', nextCount: 1 };
+          let pvHitsDrawRepeat = false;
+          if (Array.isArray(c?.pv) && c.pv.length >= 2 && !c.isForcedWin) {
+            const simB = (posInfo.board || []).map((p) => ({ ...p }));
+            const simBn = { me: [...(posInfo.bench?.me || [])], enemy: [...(posInfo.bench?.enemy || [])] };
+            const localCounts = new Map(repCounts instanceof Map ? repCounts : []);
+            let simSide = side;
+            for (const stepMv of c.pv.slice(0, 10)) {
+              if (!stepMv || stepMv.action === 'pass') break;
+              Rules.applyMoveToState(simB, simBn, { side: simSide, move: stepMv }, cols);
+              simSide = simSide === 'me' ? 'enemy' : 'me';
+              const h = Rules.hashBoardState(simB, simBn, simSide, cols, rows);
+              const nextC = (localCounts.get(h) || 0) + 1;
+              localCounts.set(h, nextC);
+              if (nextC >= 3) {
+                pvHitsDrawRepeat = true;
+                break;
+              }
+            }
+          }
+          const isImmediateDraw = repAfter.nextCount >= 3;
+          const isRepeat2 = repAfter.nextCount === 2;
+          const isDrawRisk = Boolean(isImmediateDraw || (!c.isForcedWin && (isRepeat2 || pvHitsDrawRepeat)));
+          const isLosingAlt = Boolean(c.isForcedLoss || (!c.isForcedWin && (Number(c.score) || 0) <= lossThresholdCp));
+          return {
+            ...c,
+            nextRepCount: repAfter.nextCount,
+            isImmediateDraw,
+            isRepeat2,
+            pvHitsDrawRepeat,
+            isDrawRisk,
+            isLosingAlt
+          };
+        });
+
+        const origTop = annotated[0];
+        if (!origTop || !origTop.isDrawRisk) {
+          return {
+            candidates: annotated,
+            originalTop: origTop,
+            chosenTop: origTop,
+            avoidedDraw: false,
+            keptDrawToAvoidLoss: false,
+            needsMultiPvCheck: false
+          };
+        }
+
+        const safeAlts = annotated
+          .slice(1)
+          .filter((c) => !c.isDrawRisk && !c.isLosingAlt)
+          .sort((a, b) => {
+            if (Boolean(a.isForcedWin) !== Boolean(b.isForcedWin)) return a.isForcedWin ? -1 : 1;
+            if (a.isForcedWin && b.isForcedWin) return (a.matePlies || 999) - (b.matePlies || 999);
+            return (Number(b.score) || 0) - (Number(a.score) || 0);
+          });
+
+        if (safeAlts.length > 0) {
+          const chosen = safeAlts[0];
+          const reordered = [chosen, ...annotated.filter((c) => c !== chosen)].map((c, idx) => ({ ...c, rank: idx + 1 }));
+          return {
+            candidates: reordered,
+            originalTop: origTop,
+            chosenTop: reordered[0],
+            avoidedDraw: true,
+            keptDrawToAvoidLoss: false,
+            needsMultiPvCheck: false
+          };
+        }
+
+        return {
+          candidates: annotated,
+          originalTop: origTop,
+          chosenTop: origTop,
+          avoidedDraw: false,
+          keptDrawToAvoidLoss: annotated.length >= 2,
+          needsMultiPvCheck: annotated.length < 2
+        };
       }
     };
 
@@ -8344,6 +8491,57 @@
         return `${rankStrs.join('/')}[${hand}] ${turn} 0 1`;
       }
 
+      function pukaMoveToUci(mv, cols = 4, rows = 4) {
+        if (!mv || mv.action === 'pass') return null;
+        if (mv.action === 'drop') {
+          if (!Array.isArray(mv.to) || mv.to.length < 2) return null;
+          const [tx, ty] = mv.to;
+          if (tx < 0 || tx >= cols || ty < 0 || ty >= rows) return null;
+          const ch = PIECE_TO_SF[mv.piece === 'G' ? 'T' : mv.piece];
+          if (!ch) return null;
+          return `${ch}@${FILES[ty]}${tx + 1}`;
+        }
+        if (mv.action === 'move') {
+          if (!Array.isArray(mv.from) || !Array.isArray(mv.to)) return null;
+          const [fx, fy] = mv.from;
+          const [tx, ty] = mv.to;
+          if (fx < 0 || fx >= cols || fy < 0 || fy >= rows || tx < 0 || tx >= cols || ty < 0 || ty >= rows) return null;
+          const promo = mv.promote ? '+' : '';
+          return `${FILES[fy]}${fx + 1}${FILES[ty]}${tx + 1}${promo}`;
+        }
+        return null;
+      }
+
+      // 建構附帶完整已走歷史步的 UCI position 指令，讓 Fairy-Stockfish 原生感知重複盤面與千日手和局
+      function buildUciPositionCmd(posInfo, fallbackFen) {
+        const fen = fallbackFen || (posInfo ? toDobutsuFen(posInfo.board, posInfo.bench, posInfo.turnSide, posInfo.cols, posInfo.rows) : '');
+        const opening = posInfo?.opening;
+        const pathSteps = Array.isArray(posInfo?.pathSteps) ? posInfo.pathSteps : Store.state.path;
+        if (!opening || !opening.initial || !Array.isArray(pathSteps) || pathSteps.length === 0) {
+          return `position fen ${fen}`;
+        }
+        const cols = posInfo.cols || opening.cols || 4;
+        const rows = posInfo.rows || opening.rows || 4;
+        const uciMoves = [];
+        for (const st of pathSteps) {
+          const mv = st && st.move ? st.move : st;
+          const u = pukaMoveToUci(mv, cols, rows);
+          if (!u) return `position fen ${fen}`;
+          uciMoves.push(u);
+        }
+        const startSide = typeof Store !== 'undefined' && typeof Store.getActiveFirstTurn === 'function'
+          ? Store.getActiveFirstTurn()
+          : 'me';
+        const initFen = toDobutsuFen(
+          opening.initial.board || [],
+          opening.initial.bench || { me: [], enemy: [] },
+          startSide,
+          cols,
+          rows
+        );
+        return `position fen ${initFen} moves ${uciMoves.join(' ')}`;
+      }
+
       function decodeUciPv(uciTokens, startBoard, startBench, startSide, cols, rows) {
         const b = (startBoard || []).map((p) => ({ ...p }));
         const bn = {
@@ -8674,6 +8872,8 @@
 
         const variantName = posInfo.rows >= 4 ? 'pukapuka4x4' : 'dobutsu';
         const fen = toDobutsuFen(posInfo.board, posInfo.bench, posInfo.turnSide, posInfo.cols, posInfo.rows);
+        const posCmd = buildUciPositionCmd(posInfo, fen);
+        const repState = Rules.computePathRepetitionState(posInfo.opening, Store.state.path, Store.getActiveFirstTurn());
         const startTime = performance.now();
         let hitTimeLimit = false;
         let limitTimer = null;
@@ -8684,7 +8884,7 @@
           await prev;
           if (Store.state.aiRunId !== myRunId) return null;
 
-          const activeMpv = desiredMultiPv;
+          let activeMpv = desiredMultiPv;
           await syncEngineConfig(sf, variantName, activeMpv);
           if (Store.state.aiRunId !== myRunId) return null;
 
@@ -8699,7 +8899,7 @@
             const p1 = pvMap.get(1);
             if (!p1 || !p1.pv || p1.pv.length === 0) return null;
             const pvSlots = activeMpv === 1 ? [1] : [1, 2, 3];
-            const candidates = pvSlots
+            const rawCandidates = pvSlots
               .map((k) => pvMap.get(k))
               .filter((c) => c && c.pv && c.pv.length > 0)
               .map((c, idx) => ({
@@ -8713,6 +8913,13 @@
                 winType: c.winType,
                 pv: c.pv
               }));
+            if (rawCandidates.length === 0) return null;
+            const da = posInfo.turnSide === 'me'
+              ? Rules.applyDrawAvoidanceToCandidates(posInfo, rawCandidates, repState.counts, -250)
+              : { candidates: rawCandidates, chosenTop: rawCandidates[0], originalTop: rawCandidates[0], avoidedDraw: false, keptDrawToAvoidLoss: false, needsMultiPvCheck: false };
+            const top = da.chosenTop || rawCandidates[0];
+            const origStep = da.originalTop && da.originalTop.move ? Rules.formatMoveToStep(posInfo.turnSide, da.originalTop.move) : null;
+            const chosenStep = top && top.move ? Rules.formatMoveToStep(posInfo.turnSide, top.move) : null;
             return {
               side: posInfo.turnSide,
               depth: p1.depth || bestDepth,
@@ -8722,14 +8929,23 @@
               warmStartTT: 0,
               ttSize: 0,
               elapsedSec: ((performance.now() - startTime) / 1000).toFixed(2),
-              isForcedWin: p1.isForcedWin,
-              isForcedLoss: p1.isForcedLoss,
-              pvReachesWin: p1.isForcedWin,
-              matePlies: p1.matePlies,
-              score: p1.score,
-              pv: p1.pv,
-              topCandidates: candidates,
-              winType: p1.winType || 'capture',
+              isForcedWin: top.isForcedWin,
+              isForcedLoss: top.isForcedLoss,
+              pvReachesWin: top.isForcedWin,
+              matePlies: top.matePlies,
+              score: top.score,
+              pv: top.pv,
+              topCandidates: da.candidates,
+              drawAvoidance: posInfo.turnSide === 'me' ? {
+                avoidedDraw: Boolean(da.avoidedDraw),
+                keptDrawToAvoidLoss: Boolean(da.keptDrawToAvoidLoss),
+                needsMultiPvCheck: Boolean(da.needsMultiPvCheck),
+                isImmediateDraw: Boolean(top.isImmediateDraw),
+                isRepeat2: Boolean(top.isRepeat2),
+                originalLabel: origStep ? origStep.label : '',
+                chosenLabel: chosenStep ? chosenStep.label : ''
+              } : null,
+              winType: top.winType || 'capture',
               solverTag: 'fairy_sf',
               engineMode: 'fairy_wasm',
               nps: bestNps,
@@ -8739,25 +8955,15 @@
             };
           };
 
-          const updateBanner = () => {
+          const updateBanner = (customTitle = null) => {
             const sec = ((performance.now() - startTime) / 1000).toFixed(1);
             const limTag = timeLimitSec > 0 ? `/${timeLimitSec}s` : '';
             const npsTxt = bestNps > 0 ? `・${Math.round(bestNps / 1000)}k NPS` : '';
-            if (pText) pText.textContent = `🐟 Fairy-Stockfish WASM 運算中（${variantName === 'dobutsu' ? '4x3' : '4x4'}・${desiredThreads}核）...`;
+            if (pText) pText.textContent = customTitle || `🐟 Fairy-Stockfish WASM 運算中（${variantName === 'dobutsu' ? '4x3' : '4x4'}・${desiredThreads}核）...`;
             if (pSub) pSub.textContent = `深度 ${bestDepth}・${bestNodes.toLocaleString()} 節點${npsTxt}・${sec}s${limTag}`;
           };
 
-          updateBanner();
-
-          if (timeLimitSec > 0) {
-            limitTimer = setTimeout(() => {
-              if (Store.state.aiRunId !== myRunId) return;
-              hitTimeLimit = true;
-              try { sf.postMessage('stop'); } catch (_) {}
-            }, timeLimitSec * 1000);
-          }
-
-          await new Promise((resolve) => {
+          const runUciPass = (goCmd, customTitle = null, paintLive = true) => new Promise((resolve) => {
             let settled = false;
             const finish = () => {
               if (settled) return;
@@ -8819,14 +9025,16 @@
                 const now = performance.now();
                 if (now - lastUiPaint >= 120) {
                   lastUiPaint = now;
-                  updateBanner();
-                  const snapshot = buildCurrentResult();
-                  if (snapshot) {
-                    Store.state.aiResult = snapshot;
-                    const panelBusy = typeof UI !== 'undefined' && typeof UI.isAiPanelPointerActive === 'function' && UI.isAiPanelPointerActive();
-                    if (!panelBusy && (now - (lastPanelPaint || 0) >= 260)) {
-                      lastPanelPaint = now;
-                      UI.renderAiResultPanel();
+                  updateBanner(customTitle);
+                  if (paintLive) {
+                    const snapshot = buildCurrentResult();
+                    if (snapshot) {
+                      Store.state.aiResult = snapshot;
+                      const panelBusy = typeof UI !== 'undefined' && typeof UI.isAiPanelPointerActive === 'function' && UI.isAiPanelPointerActive();
+                      if (!panelBusy && (now - (lastPanelPaint || 0) >= 260)) {
+                        lastPanelPaint = now;
+                        UI.renderAiResultPanel();
+                      }
                     }
                   }
                 }
@@ -8835,16 +9043,43 @@
               }
             };
 
-            sf.postMessage(`position fen ${fen}`);
-            if (timeLimitSec > 0) {
-              sf.postMessage(`go movetime ${Math.max(500, Math.round(timeLimitSec * 1000))}`);
-            } else {
-              sf.postMessage(`go depth ${targetDepth}`);
-            }
+            sf.postMessage(posCmd);
+            sf.postMessage(goCmd);
           });
 
+          updateBanner();
+
+          if (timeLimitSec > 0) {
+            limitTimer = setTimeout(() => {
+              if (Store.state.aiRunId !== myRunId) return;
+              hitTimeLimit = true;
+              try { sf.postMessage('stop'); } catch (_) {}
+            }, timeLimitSec * 1000);
+          }
+
+          await runUciPass(
+            timeLimitSec > 0
+              ? `go movetime ${Math.max(500, Math.round(timeLimitSec * 1000))}`
+              : `go depth ${targetDepth}`
+          );
+
           if (Store.state.aiRunId === myRunId) {
-            const finalRes = buildCurrentResult();
+            let finalRes = buildCurrentResult();
+            // 若 PV×1 首選步有和局／重複風險，自動補跑一次極速 PV×3 尋找不敗避和路徑
+            if (finalRes && finalRes.side === 'me' && activeMpv === 1 && finalRes.drawAvoidance && finalRes.drawAvoidance.needsMultiPvCheck) {
+              activeMpv = 3;
+              pvMap.clear();
+              bestDepth = 1;
+              updateBanner('🔀 偵測到和局風險，自動啟動 PV×3 尋找避和路徑...');
+              await syncEngineConfig(sf, variantName, 3);
+              if (Store.state.aiRunId === myRunId) {
+                await runUciPass('go depth 14 movetime 2500', '🔀 偵測到和局風險，自動啟動 PV×3 尋找避和路徑...', false);
+                if (Store.state.aiRunId === myRunId) {
+                  const mpv3Res = buildCurrentResult();
+                  if (mpv3Res) finalRes = mpv3Res;
+                }
+              }
+            }
             if (finalRes) {
               Store.state.aiResult = finalRes;
               // #3 同步寫入 0ms 必勝攻略快取表（含上下鏡像共用）
@@ -8869,6 +9104,7 @@
             Store.state.aiRunning = false;
             if (bar) bar.classList.add('hidden');
             UI.renderAiResultPanel();
+            UI.renderCenterPanel();
           }
         }
       }
@@ -9002,7 +9238,7 @@
                 }
               };
 
-              sf.postMessage(`position fen ${fen}`);
+              sf.postMessage(buildUciPositionCmd(posInfo, fen));
               sf.postMessage(`go depth ${maxDepth} movetime ${timeLimitMs}`);
             });
           } finally {
@@ -9062,6 +9298,8 @@
         updatePerfUiButtons,
         updateReadyTag,
         toDobutsuFen,
+        pukaMoveToUci,
+        buildUciPositionCmd,
         decodeUciPv,
         ensureEngine,
         preemptBackground,
@@ -9560,11 +9798,23 @@
         const rawDrawMoves = parsedMoves.filter((x) => x.result === 'draw');
         const rawLossMoves = parsedMoves.filter((x) => x.result === 'loss');
 
-        // #9 4×3 輪我方必勝步計算對手剩餘應手／解殺數，同手數時依最易勝（應手最少）排序
-        if (isMeTurn && rawWinMoves.length > 0 && curPosLive) {
+        // #9 4×3 輪我方必勝步計算對手剩餘應手／解殺數，並追蹤每步是否會導致第 2/3 次盤面重複和棋
+        const tbRepState = (isMeTurn && curPosLive && curOpening)
+          ? Rules.computePathRepetitionState(curOpening, Store.state.path, Store.getActiveFirstTurn())
+          : null;
+        if (isMeTurn && curPosLive) {
           const liveBench = curPosLive.bench || { me: [], enemy: [] };
           for (const item of rawWinMoves) {
             item.enemyReplies = item.isTerminal ? 0 : computeMeMoveEnemyReplies(board, liveBench, item.mv);
+          }
+          if (tbRepState) {
+            for (const item of parsedMoves) {
+              if (!item.mv || item.isTerminal) {
+                item.nextRepCount = 1;
+              } else {
+                item.nextRepCount = Rules.getMoveRepetitionAfter(board, liveBench, 'me', 4, 3, item.mv, tbRepState.counts).nextCount;
+              }
+            }
           }
         }
 
@@ -9612,11 +9862,11 @@
         let hiddenSameDtmCount = 0;
         function applySameDtmFilter(sortedItems) {
           if (!filterSameDtm || sortedItems.length <= 1) return sortedItems;
-          // 找出每個「同手數」分組裡是否已有原棋譜錄製的選項（避免走回原路的舊錄把正常步藏掉）
+          // 找出每個「同手數」分組裡是否已有原棋譜錄製的選項（避免走回原路或將和局的舊錄把正常步藏掉）
           const hasRecByDtm = new Map();
           for (const it of sortedItems) {
             const k = it.result === 'draw' ? 'draw' : String(it.dtm);
-            if (it.isRecorded && !it.isBacktrack) hasRecByDtm.set(k, true);
+            if (it.isRecorded && !it.isBacktrack && (it.nextRepCount || 1) < 3) hasRecByDtm.set(k, true);
           }
           const out = [];
           for (const it of sortedItems) {
@@ -9630,36 +9880,52 @@
           return out;
         }
 
+        const repRankWin = (x) => ((x.nextRepCount || 1) >= 3 ? 2 : ((x.nextRepCount || 1) === 2 ? 1 : 0));
         const sortedWinAll = rawWinMoves
           .slice()
           .sort((a, b) =>
-            (a.dtm - b.dtm)
+            (repRankWin(a) - repRankWin(b))
+            || (a.dtm - b.dtm)
             || (Number(b.hasHit) - Number(a.hasHit))
             || (Number(b.isRecorded) - Number(a.isRecorded))
             || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99))
           );
         const sortedDrawAll = rawDrawMoves
           .slice()
-          .sort((a, b) => (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)));
+          .sort((a, b) =>
+            (repRankWin(a) - repRankWin(b))
+            || (Number(b.hasHit) - Number(a.hasHit))
+            || (Number(b.isRecorded) - Number(a.isRecorded))
+          );
         const sortedLossAll = rawLossMoves
           .slice()
           .sort((a, b) => (Number(a.isBacktrack) - Number(b.isBacktrack)) || (b.dtm - a.dtm) || (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)));
 
-        // 4×3 原錄非最快解即時提醒（限輪我方且有原錄時自動比對，無需等預覽）
+        // 4×3 原錄非最快解／將觸發和棋即時提醒（限輪我方且有原錄時自動比對，無需等預覽）
         let suboptimalBannerHtml = '';
         let recOptimalBadgeHtml = '';
         let fastestWinItem = null;
         if (isMeTurn && recordedStepBySig.size > 0 && rawWinMoves.length > 0) {
           fastestWinItem = rawWinMoves
             .slice()
-            .sort((a, b) => (a.dtm - b.dtm) || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99)))[0];
+            .sort((a, b) => (repRankWin(a) - repRankWin(b)) || (a.dtm - b.dtm) || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99)))[0];
           const recMoveItem = parsedMoves.find((x) => x.isRecorded) || null;
           if (recMoveItem && fastestWinItem) {
             const fastHands = Math.max(1, Math.ceil(fastestWinItem.dtm / 2));
             const fastRepliesTxt = Number.isFinite(fastestWinItem.enemyReplies) && !fastestWinItem.isTerminal
               ? `・${fastestWinItem.enemyReplies}應`
               : '';
-            if (recMoveItem.result !== 'win') {
+            if ((recMoveItem.nextRepCount || 1) >= 3 && (fastestWinItem.nextRepCount || 1) < 3) {
+              suboptimalBannerHtml = `
+                <div id="tbSuboptimalBanner" data-severity="draw_repeat" class="p-2 rounded-lg bg-rose-950/65 border border-rose-400/65 space-y-1.5">
+                  <div class="text-[11px] font-black text-rose-200 leading-snug">🤝 原錄「${Utils.escapeHtml(recMoveItem.label)}」走完會直接三次重複和棋！請改走 <span class="text-emerald-300">${Utils.escapeHtml(fastestWinItem.label)}</span>（${fastHands} 手必勝）</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${!Config.READ_ONLY_MODE ? '<button type="button" id="tbFixSuboptimalRecBtn" class="flex-1 py-1 px-2 rounded-md bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-[11px] font-black transition">⚡ 改錄避和必勝</button>' : ''}
+                    <button type="button" id="tbPlayFastestBtn" class="flex-1 py-1 px-2 rounded-md bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/55 text-sky-100 text-[11px] font-extrabold transition">▶ 先走避和步</button>
+                  </div>
+                </div>
+              `;
+            } else if (recMoveItem.result !== 'win') {
               const badType = recMoveItem.result === 'loss' ? '變必敗' : '變和局';
               suboptimalBannerHtml = `
                 <div id="tbSuboptimalBanner" data-severity="blunder" class="p-2 rounded-lg bg-rose-950/65 border border-rose-400/65 space-y-1.5">
@@ -9752,6 +10018,11 @@
             const replyTagHtml = (isMeTurn && g.kind === 'win' && !item.isTerminal && Number.isFinite(item.enemyReplies))
               ? `<span class="tb-reply-badge px-1 py-0.2 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[9px] font-bold shrink-0" title="走完此步後對手剩餘應手／解殺數（越少越單純好背）">${item.enemyReplies}應</span>`
               : '';
+            const repTagHtml = isMeTurn && (item.nextRepCount || 1) >= 3
+              ? '<span class="tb-repeat-badge px-1 py-0.2 rounded bg-rose-500/25 border border-rose-400/60 text-rose-200 text-[9px] font-black shrink-0" title="走完此步即達三次重複和棋（千日手）">🤝將和局</span>'
+              : (isMeTurn && (item.nextRepCount || 1) === 2
+                  ? '<span class="tb-repeat-badge px-1 py-0.2 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[9px] font-extrabold shrink-0" title="走完此步會重複先前的盤面（第 2 次），再循環恐和棋">🔁重複(2)</span>'
+                  : '');
             const recTagHtml = item.isRecorded
               ? '<span class="px-1 py-0.2 rounded bg-sky-500/25 border border-sky-400/55 text-sky-200 text-[9px] font-black shrink-0">📌原錄</span>'
               : '';
@@ -9780,6 +10051,7 @@
                 <div class="min-w-0 flex items-center gap-1.5">
                   ${keycapHtml}
                   ${recTagHtml}
+                  ${repTagHtml}
                   ${backtrackTagHtml}
                   <span class="text-[11px] font-extrabold text-slate-100 truncate">${Utils.escapeHtml(item.label)}</span>
                 </div>
@@ -14695,6 +14967,54 @@
           }
         }
 
+        // 即時和局警戒條（4×3 & 4×4 通用）：追蹤同盤面重複次數與下一步是否會觸發重複和棋
+        const drawBannerEl = document.getElementById('drawRepetitionBanner');
+        if (drawBannerEl) {
+          const repState = (!pvPreviewActive && !isAlreadyWon && opening)
+            ? Rules.computePathRepetitionState(opening, st.path, Store.getActiveFirstTurn())
+            : null;
+          let drawLevel = '';
+          let drawMsg = '';
+          let drawCls = '';
+          if (repState && repState.currentCount >= 3) {
+            drawLevel = 'draw3';
+            drawMsg = `🤝 已觸發三次重複和局（千日手，第 ${repState.currentCount} 次）！請按「← 上一步」改走其他路徑`;
+            drawCls = 'px-2.5 py-1.5 rounded-xl bg-rose-950/80 border border-rose-400/75 text-rose-100 text-[11px] font-extrabold flex flex-wrap items-center justify-between gap-2';
+          } else if (repState && repState.currentCount === 2) {
+            drawLevel = 'warn2';
+            drawMsg = '🔁 和局警戒（此盤面已出現第 2 次）：再重複走回這裡就會和棋，建議改走其他路徑！';
+            drawCls = 'px-2.5 py-1.5 rounded-xl bg-amber-950/75 border border-amber-400/70 text-amber-100 text-[11px] font-extrabold flex flex-wrap items-center justify-between gap-2';
+          } else if (repState && turnSide === 'me') {
+            const nextCandMove = meStep?.move && meStep.move.action !== 'pass'
+              ? { mv: meStep.move, label: meStep.label || meStep.move.text || '原錄步' }
+              : (st.aiResult && st.aiResult.side === 'me' && st.aiResult.pv && st.aiResult.pv[0]
+                  ? { mv: st.aiResult.pv[0], label: Rules.formatMoveToStep('me', st.aiResult.pv[0]).label }
+                  : null);
+            if (nextCandMove) {
+              const afterRep = Rules.getMoveRepetitionAfter(board, bench, 'me', cols, rows, nextCandMove.mv, repState.counts);
+              if (afterRep.nextCount >= 3) {
+                drawLevel = 'next3';
+                drawMsg = `🚨 和局預警：再走「${nextCandMove.label}」就會三次重複和棋！請先改走其他路徑`;
+                drawCls = 'px-2.5 py-1.5 rounded-xl bg-rose-950/80 border border-rose-400/75 text-rose-100 text-[11px] font-extrabold flex flex-wrap items-center justify-between gap-2';
+              } else if (afterRep.nextCount === 2) {
+                drawLevel = 'next2';
+                drawMsg = `⚠️ 重複提醒：走「${nextCandMove.label}」會重複先前盤面（第 2 次），再循環就會和棋！`;
+                drawCls = 'px-2.5 py-1.5 rounded-xl bg-amber-950/70 border border-amber-400/60 text-amber-100 text-[11px] font-extrabold flex flex-wrap items-center justify-between gap-2';
+              }
+            }
+          }
+          if (drawLevel) {
+            drawBannerEl.dataset.drawLevel = drawLevel;
+            drawBannerEl.className = drawCls;
+            drawBannerEl.innerHTML = `<span>${Utils.escapeHtml(drawMsg)}</span>`;
+            drawBannerEl.classList.remove('hidden');
+          } else {
+            drawBannerEl.dataset.drawLevel = '';
+            drawBannerEl.classList.add('hidden');
+            drawBannerEl.innerHTML = '';
+          }
+        }
+
         const is4x3Board = cols === 4 && rows === 3;
         boardEl.innerHTML = '';
         for (let y = rows - 1; y >= 0; y--) {
@@ -15521,7 +15841,7 @@
 
         const evalBarHtml = UI.renderAiEvalBarHtml(res);
 
-        // #11 前 3 佳候選走法對照表
+        // #11 前 3 佳候選走法對照表（附重複／和局風險標記）
         const candidates = Array.isArray(res.topCandidates) ? res.topCandidates.slice(0, 3) : [];
         let topCandidatesHtml = '';
         if (candidates.length >= 2) {
@@ -15539,6 +15859,11 @@
               : c.isForcedLoss
                 ? `<span class="px-1.5 py-0.2 rounded bg-rose-500/25 border border-rose-400/45 text-rose-200 text-[9px] font-black">⚠️ 必敗</span>`
                 : `<span class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[9px] font-bold">${c.score > 0 ? '+' : ''}${Math.round(c.score || 0)} (${winPct}%)</span>`;
+            const drawRiskTag = c.isImmediateDraw
+              ? '<span class="px-1 py-0.2 rounded bg-rose-500/25 border border-rose-400/55 text-rose-200 text-[9px] font-black shrink-0" title="此步會直接觸發三次重複和棋">🤝將和</span>'
+              : (c.isDrawRisk
+                  ? '<span class="px-1 py-0.2 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[9px] font-extrabold shrink-0" title="此步會重複先前的盤面，恐走向和棋">🔁重複</span>'
+                  : '');
             const rankCls = idx === 0
               ? 'bg-amber-400 text-slate-950'
               : idx === 1
@@ -15556,6 +15881,7 @@
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="px-1.5 py-0.2 rounded text-[9px] font-black shrink-0 ${rankCls}">#${idx + 1}</span>
                   <span class="text-[11px] font-extrabold text-slate-100 truncate">${Utils.escapeHtml(mvLabel)}</span>
+                  ${drawRiskTag}
                   ${badge}
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
@@ -15571,6 +15897,20 @@
               <div class="space-y-1">${rowsHtml}</div>
             </div>
           `;
+        }
+
+        const da = res.drawAvoidance || null;
+        let drawAvoidNoteHtml = '';
+        if (da) {
+          if (da.avoidedDraw) {
+            drawAvoidNoteHtml = `<div id="aiDrawAvoidanceNote" data-da-mode="avoided" class="px-2 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-400/55 text-[10px] font-extrabold text-emerald-100 leading-snug">🔀 已自動避開和棋！原首選「${Utils.escapeHtml(da.originalLabel || '')}」會走向重複和局，已改推不敗路徑「${Utils.escapeHtml(da.chosenLabel || firstStep.label)}」</div>`;
+          } else if (da.keptDrawToAvoidLoss) {
+            drawAvoidNoteHtml = `<div id="aiDrawAvoidanceNote" data-da-mode="kept_draw" class="px-2 py-1.5 rounded-lg bg-amber-950/65 border border-amber-400/55 text-[10px] font-extrabold text-amber-100 leading-snug">🛡️ 保留保和步：改走其他路徑都會落入必敗，建議維持「${Utils.escapeHtml(da.chosenLabel || firstStep.label)}」保和</div>`;
+          } else if (da.isImmediateDraw) {
+            drawAvoidNoteHtml = `<div id="aiDrawAvoidanceNote" data-da-mode="warn_draw" class="px-2 py-1.5 rounded-lg bg-rose-950/65 border border-rose-400/55 text-[10px] font-extrabold text-rose-100 leading-snug">🤝 注意：此步會直接觸發三次重複和棋！</div>`;
+          } else if (da.isRepeat2) {
+            drawAvoidNoteHtml = `<div id="aiDrawAvoidanceNote" data-da-mode="warn_rep2" class="px-2 py-1.5 rounded-lg bg-amber-950/55 border border-amber-400/45 text-[10px] font-bold text-amber-200 leading-snug">🔁 提醒：此步會重複先前盤面（第 2 次），再循環恐落入和棋</div>`;
+          }
         }
 
         const activePvIdx = Store.state.pvPreviewIndex;
@@ -15592,6 +15932,7 @@
           ${evalBarHtml}
           <div class="text-[10px] text-slate-400">${statsLine}</div>
           ${timeLimitNote}
+          ${drawAvoidNoteHtml}
           ${harvestCallout}
           ${dfpnNoneNote}
           <div class="text-xs font-extrabold text-white">建議首步：${Utils.escapeHtml(firstStep.label)}</div>
@@ -16011,7 +16352,21 @@
           const recOngoing = TreeUtils.countOngoingNodes(targetNode);
           const recWorstPlies = TreeUtils.getWorstWinPlies(targetNode);
           const recIsFullyClosedWin = recOngoing === 0 && recWorstPlies < Infinity;
-          const posSnap = { board: snapBoard, bench: snapBench, cols: 4, rows: 4, turnSide: 'me', winner: null };
+          const repState = Rules.computePathRepetitionState(pos.opening, Store.state.path, Store.getActiveFirstTurn());
+          const recRepAfter = targetNode.move && targetNode.move.action !== 'pass'
+            ? Rules.getMoveRepetitionAfter(snapBoard, snapBench, 'me', 4, 4, targetNode.move, repState.counts)
+            : { nextCount: 1 };
+          const recHasDrawRisk = recRepAfter.nextCount >= 2;
+          const posSnap = {
+            opening: pos.opening,
+            pathSteps: [...Store.state.path],
+            board: snapBoard,
+            bench: snapBench,
+            cols: 4,
+            rows: 4,
+            turnSide: 'me',
+            winner: null
+          };
 
           setBadgeUi('⏳ PV×1...', 'running');
           let res1 = null;
@@ -16034,19 +16389,20 @@
             res1.best.matePlies === 1 &&
             !(TreeUtils.isTerminalNode(targetNode.next) && (targetNode.next.win === 'capture' || targetNode.next.win === 'goal'))
           );
+          const recBlocksInstantDraw = recRepAfter.nextCount >= 3;
 
-          // 階段一：PV×1 與原錄完全一致（且無遺漏 1 步終局）→ 靜默過關，不打擾
-          if (top1Sig === recSig && !missingOneMoveTerm) {
+          // 階段一：PV×1 與原錄完全一致、無遺漏 1 步終局、且原錄無重複和局風險 → 靜默過關，不打擾
+          if (top1Sig === recSig && !missingOneMoveTerm && !recBlocksInstantDraw && (!recHasDrawRisk || res1.best.isForcedWin)) {
             markVerifiedSilently('✅ PV×1 驗證通過：與原錄最佳解一致');
             return;
           }
-          // 若原錄已完全收尾且步數不慢於 PV×1 最快殺步，亦無需取代
-          if (recIsFullyClosedWin && res1.best.isForcedWin && res1.best.matePlies >= recWorstPlies && !missingOneMoveTerm) {
+          // 若原錄已完全收尾且步數不慢於 PV×1 最快殺步且不會直接重複和棋，亦無需取代
+          if (recIsFullyClosedWin && !recBlocksInstantDraw && res1.best.isForcedWin && res1.best.matePlies >= recWorstPlies && !missingOneMoveTerm) {
             markVerifiedSilently('✅ PV×1 驗證通過：原錄已全收尾且不慢於最佳解');
             return;
           }
 
-          // 階段二：PV×1 與原錄不同 → 補跑 PV×3 複驗並扣除迴圈／挑最易勝
+          // 階段二：PV×1 與原錄不同或原錄有和局風險 → 補跑 PV×3 複驗並扣除迴圈／避開和棋
           setBadgeUi('⏳ PV×3...', 'running');
           let res3 = null;
           try {
@@ -16062,8 +16418,16 @@
           }
 
           const ranked = Rules.rank4x4PvCandidates(posSnap, res3.candidates, priorHashes, prevMeStep);
-          const nonLoop = ranked.filter((c) => !c.isLoop);
-          const filteredLoopCount = ranked.length - nonLoop.length;
+          const da = Rules.applyDrawAvoidanceToCandidates(posSnap, ranked, repState.counts, -250);
+          const orderedCands = da.candidates;
+          const nonLoop = orderedCands.filter((c) => !c.isLoop && !c.isImmediateDraw);
+          const filteredLoopCount = orderedCands.length - nonLoop.length;
+
+          // 若所有非重複路徑都會落入必敗，且原錄是保和步 → 誠實保留原錄保和，不強迫改路
+          if (recHasDrawRisk && da.keptDrawToAvoidLoss) {
+            markVerifiedSilently('🛡️ 其他路徑皆會落入必敗，維持原錄保和');
+            return;
+          }
 
           // 若所有 PV×3 候選皆為迴圈／重複步，絕不建議取代
           if (nonLoop.length === 0) {
@@ -16071,7 +16435,9 @@
             return;
           }
 
-          const bestCand = nonLoop[0];
+          const safeNonDrawAlt = nonLoop.find((c) => !c.isDrawRisk && !c.isLosingAlt && c.sig !== recSig) || null;
+          const isDrawAvoidRec = Boolean(recHasDrawRisk && safeNonDrawAlt);
+          const bestCand = isDrawAvoidRec ? safeNonDrawAlt : nonLoop[0];
           const recCand = nonLoop.find((c) => c.sig === recSig) || null;
           const bestMissingOneMove = Boolean(
             bestCand.isForcedWin &&
@@ -16080,14 +16446,14 @@
             !(TreeUtils.isTerminalNode(targetNode.next) && (targetNode.next.win === 'capture' || targetNode.next.win === 'goal'))
           );
 
-          // 扣掉迴圈後第一名就是原錄（且無遺漏 1 步終局）→ 靜默過關
-          if (bestCand.sig === recSig && !bestMissingOneMove) {
+          // 扣掉迴圈後第一名就是原錄（且無遺漏 1 步終局、無需避和）→ 靜默過關
+          if (!isDrawAvoidRec && bestCand.sig === recSig && !bestMissingOneMove) {
             markVerifiedSilently('✅ PV×3 複驗通過：扣掉迴圈後原錄即為最佳解');
             return;
           }
 
-          // 若原錄也在非迴圈候選內且並列最佳：
-          if (recCand && !bestMissingOneMove) {
+          // 若原錄也在非迴圈候選內且並列最佳（且無需避和）：
+          if (!isDrawAvoidRec && recCand && !bestMissingOneMove) {
             if (bestCand.isForcedWin && recCand.isForcedWin && recCand.matePlies <= bestCand.matePlies) {
               if (recIsFullyClosedWin || recCand.enemyReplies <= bestCand.enemyReplies) {
                 markVerifiedSilently('✅ PV×3 複驗通過：原錄同為最快必勝且不輸推薦步');
@@ -16099,17 +16465,17 @@
             }
           }
 
-          // 若原錄已經完全收尾必勝，除非推薦步嚴格縮短殺步，否則不要取代
-          if (recIsFullyClosedWin && !bestMissingOneMove) {
+          // 若原錄已經完全收尾必勝（且不會直接重複和棋），除非推薦步嚴格縮短殺步，否則不要取代
+          if (!isDrawAvoidRec && recIsFullyClosedWin && !bestMissingOneMove) {
             if (!bestCand.isForcedWin || bestCand.matePlies >= recWorstPlies) {
               markVerifiedSilently('✅ PV×3 複驗通過：原錄已全收尾且無更短殺法');
               return;
             }
           }
 
-          // 確定有更佳／更短／更易贏的非迴圈走法 → 置頂推薦卡片（#14 附新舊勝手對比摘要）
+          // 確定有更佳／更短／避和非迴圈走法 → 置頂推薦卡片（#14 附新舊勝手對比摘要）
           if (!banner) return;
-          setBadgeUi('💡 有更佳解', 'warn');
+          setBadgeUi(isDrawAvoidRec ? '🔀 建議避和' : '💡 有更佳解', 'warn');
           banner.classList.remove('hidden');
           if (UI.isMobileViewport()) UI.setMobileAiExpanded(true);
 
@@ -16119,15 +16485,17 @@
             ? recWorstPlies
             : (recCand && recCand.isForcedWin ? recCand.matePlies : recShortestPlies);
           const recKnownHands = recBestKnownPlies < Infinity ? Math.max(1, Math.ceil(recBestKnownPlies / 2)) : null;
-          const recStatusSummary = recIsFullyClosedWin
-            ? `${Math.max(1, Math.ceil(recWorstPlies / 2))} 手必勝・全收尾`
-            : (recCand && recCand.isForcedWin
-                ? `${Math.max(1, Math.ceil(recCand.matePlies / 2))} 手必勝・含 ${recOngoing} 未收尾`
-                : (recShortestPlies < Infinity
-                    ? `${Math.max(1, Math.ceil(recShortestPlies / 2))} 手勝・含 ${recOngoing} 未收尾`
-                    : (recCand && recCand.isForcedLoss
-                        ? 'PV×3 判必敗'
-                        : `未證必勝${recOngoing > 0 ? `・含 ${recOngoing} 未收尾` : ''}`)));
+          const recStatusSummary = isDrawAvoidRec
+            ? (recRepAfter.nextCount >= 3 ? '🤝 再走即三次重複和棋！' : '🔁 重複先前盤面（第 2 次・和局風險）')
+            : (recIsFullyClosedWin
+                ? `${Math.max(1, Math.ceil(recWorstPlies / 2))} 手必勝・全收尾`
+                : (recCand && recCand.isForcedWin
+                    ? `${Math.max(1, Math.ceil(recCand.matePlies / 2))} 手必勝・含 ${recOngoing} 未收尾`
+                    : (recShortestPlies < Infinity
+                        ? `${Math.max(1, Math.ceil(recShortestPlies / 2))} 手勝・含 ${recOngoing} 未收尾`
+                        : (recCand && recCand.isForcedLoss
+                            ? 'PV×3 判必敗'
+                            : `未證必勝${recOngoing > 0 ? `・含 ${recOngoing} 未收尾` : ''}`))));
           const savedHands = (bestCand.isForcedWin && recKnownHands !== null && bestHands < recKnownHands)
             ? (recKnownHands - bestHands)
             : 0;
@@ -16137,11 +16505,15 @@
 
           const titleText = bestMissingOneMove
             ? '🔧 此步已達 1 手必勝，但尚未標記終局收尾！'
-            : (bestCand.isForcedWin
-                ? (recCand && recCand.isForcedWin && recCand.matePlies === bestCand.matePlies
-                    ? `💡 同為 ${bestHands} 手勝，推薦更少應手路線（對手僅 ${bestCand.enemyReplies} 步）`
-                    : `✨ PV×3 推薦更佳必勝（${bestHands} 手勝${savedHands > 0 ? `・少 ${savedHands} 手` : ''}）`)
-                : `💡 PV×3 發現更強走法（評分 ${bestCand.score > 0 ? '+' : ''}${bestCand.score}）`);
+            : (isDrawAvoidRec
+                ? (recRepAfter.nextCount >= 3
+                    ? '🤝 原錄再走就會和棋！已為你找到不敗避和路徑'
+                    : '🔀 原錄會重複盤面走向和棋，建議改走下方避和路徑')
+                : (bestCand.isForcedWin
+                    ? (recCand && recCand.isForcedWin && recCand.matePlies === bestCand.matePlies
+                        ? `💡 同為 ${bestHands} 手勝，推薦更少應手路線（對手僅 ${bestCand.enemyReplies} 步）`
+                        : `✨ PV×3 推薦更佳必勝（${bestHands} 手勝${savedHands > 0 ? `・少 ${savedHands} 手` : ''}）`)
+                    : `💡 PV×3 發現更強走法（評分 ${bestCand.score > 0 ? '+' : ''}${bestCand.score}）`));
 
           const altHtml = nonLoop.slice(1, 3).map((alt, i) => {
             const altTag = alt.isForcedWin
@@ -18807,10 +19179,10 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>⚡ 4×3 原錄非最快即時提醒 ＋ 背景預抓</strong>：輪我方且有原錄時自動比對終局表最快解（原錄即最快顯示 <code>✅ 原錄最快</code>；偏慢或會變輸／和直接跳醒目提醒條，附一鍵改錄與先走）；並於停駐時自動背景預抓下一步終局表進快取，點擊切換 0ms 秒出</li>
-                  <li><strong>🎯 4×3 同手數必勝按「對手應手最少」排序 ＋ 零 AI 一鍵查非最快</strong>：同手數必勝步優先排對手抵抗選項最少者並標示 <code>N應</code>；編輯版標題列新增 <code>🔍 查非最快</code>，純用終局表批次檢出所有偏慢／變輸原錄並支援跳轉、改錄與刪除</li>
-                  <li><strong>📊 4×4 PV×3 推薦卡新舊勝手對比摘要</strong>：兩段式驗證發現更佳解時，直接並列顯示原錄（手數／收尾狀況）vs 推薦（手數／少幾手／對手應手數），一眼決定是否替換</li>
-                  <li><strong>✨ 介面精簡</strong>：移除網頁內下載 <code>viewer.html</code> 按鈕（統一於 GitHub 直接產出）、取消大字與座標尺開關、威脅紅框改為常駐開啟不可誤關</li>
+                  <li><strong>🔁 即時和局警戒條（4×3 ＋ 4×4）</strong>：自動追蹤同盤面重複次數，出現第 2 次或下一步將觸發三次重複和棋（千日手）時，棋盤上方立即亮出警示提醒改路徑</li>
+                  <li><strong>🔀 4×4 Fairy-SF 原生歷史感知 ＋ 主動避和</strong>：送給引擎的盤面附帶完整已走歷史步；若首選步會走向和棋，自動補跑 <code>PV×3</code> 改推不會落入必敗（非必敗且評分 &gt; -250）的替代路徑；若改路都會落入必敗則誠實保留保和步並說明</li>
+                  <li><strong>🦁 4×3 終局表重複標記與避和</strong>：輪我方走完會重複盤面自動標示 <code>🔁重複(2)</code>／<code>🤝將和局</code>，有必勝或不敗替代步時自動避開，並於原錄將直接和棋時即時警示</li>
+                  <li><strong>⚡ 4×3 原錄非最快提醒 ＋ 背景預抓 ＋ 一鍵查非最快</strong>：承襲 v3.10 全套極速終局表與精簡介面</li>
                 </ul>
               </div>
 
