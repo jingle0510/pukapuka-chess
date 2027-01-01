@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.8</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.9</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1481,7 +1481,7 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.8',
+      APP_VERSION: 'v3.9',
       APP_BUILD_DATE: '2027.01.01',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
@@ -2123,6 +2123,7 @@
         const b = clone(nodeB);
         if (Rules.moveSignature(a) === Rules.moveSignature(b)) {
           if (a.move && b.move && !a.move.note && b.move.note) a.move.note = b.move.note;
+          if (b.pvVerified) a.pvVerified = true;
           a.next = TreeUtils.mergeTreesSmart(a.next, b.next, stats);
           return a;
         }
@@ -3554,6 +3555,119 @@
           enemyRushTarget,
           hasThreat: attackers.length > 0 || !!enemyRushTarget
         };
+      },
+
+      // 4×4 PV×3 候選排序：標記迴圈／退回原位，並依「必勝優先 → 最少步數 → 非迴圈 → 對手應手／解殺分支最少 → 叫殺／吃子 → 評分」排定最易勝路線
+      rank4x4PvCandidates(posInfo, candidates, priorHashes, prevMeStep = null) {
+        if (!posInfo || !Array.isArray(candidates)) return [];
+        const cols = posInfo.cols || 4;
+        const rows = posInfo.rows || 4;
+        const enriched = [];
+
+        for (const c of candidates) {
+          if (!c || !c.move) continue;
+          const step = Rules.formatMoveToStep('me', c.move);
+          const sig = Rules.moveSignature(step);
+          const b2 = posInfo.board.map((p) => ({ ...p }));
+          const bn2 = { me: [...(posInfo.bench?.me || [])], enemy: [...(posInfo.bench?.enemy || [])] };
+          Rules.applyMoveToState(b2, bn2, c.move, cols);
+
+          const isBacktrack = Boolean(
+            prevMeStep &&
+            prevMeStep.side === 'me' &&
+            prevMeStep.move &&
+            prevMeStep.move.action === 'move' &&
+            c.move.action === 'move' &&
+            !c.move.capture &&
+            !c.move.promote &&
+            Array.isArray(prevMeStep.move.from) &&
+            Array.isArray(prevMeStep.move.to) &&
+            Array.isArray(c.move.from) &&
+            Array.isArray(c.move.to) &&
+            c.move.from[0] === prevMeStep.move.to[0] &&
+            c.move.from[1] === prevMeStep.move.to[1] &&
+            c.move.to[0] === prevMeStep.move.from[0] &&
+            c.move.to[1] === prevMeStep.move.from[1]
+          );
+
+          let isRepeatHash = false;
+          if (priorHashes && typeof FastAI !== 'undefined' && typeof FastAI.createFastPos === 'function') {
+            const nextFp = FastAI.createFastPos(b2, bn2, 'enemy', cols, rows);
+            const nextH = FastAI.getPosHash(nextFp);
+            if (priorHashes.has(nextH)) isRepeatHash = true;
+          }
+          const isLoop = isBacktrack || isRepeatHash;
+
+          const enemyKingAlive = b2.some((p) => p.side === 'enemy' && p.type === 'K');
+          const meGoalWin = Boolean(
+            c.move.piece === 'K' &&
+            Array.isArray(c.move.to) &&
+            c.move.to[0] === cols - 1 &&
+            !Rules.isSquareAttackedBy(b2, c.move.to[0], c.move.to[1], 'enemy')
+          );
+          let enemyReplies = 0;
+          let isOneMoveThreat = false;
+          if (!enemyKingAlive || meGoalWin || (c.isForcedWin && c.matePlies === 1)) {
+            enemyReplies = 0;
+            isOneMoveThreat = true;
+          } else {
+            const eg = Rules.analyzeEnemyOneMoveMate(b2, bn2, cols, rows);
+            if (eg && eg.isEndgame) {
+              enemyReplies = eg.defenseMoves.length;
+              isOneMoveThreat = true;
+            } else {
+              enemyReplies = Rules.getAllLegalMoves(b2, bn2, 'enemy', cols, rows).length;
+            }
+          }
+
+          enriched.push({
+            ...c,
+            step,
+            sig,
+            isBacktrack,
+            isRepeatHash,
+            isLoop,
+            enemyReplies,
+            isOneMoveThreat,
+            isCapture: Boolean(c.move.capture)
+          });
+        }
+
+        const tierOf = (x) => (x.isForcedWin ? 0 : (x.isForcedLoss ? 2 : 1));
+        enriched.sort((a, b) => {
+          const ta = tierOf(a);
+          const tb = tierOf(b);
+          if (ta !== tb) return ta - tb;
+
+          if (ta === 0) {
+            // 都是必勝：先扣迴圈（除非步數嚴格更短且非迴圈優先），再比最少步數、對手應手最少、叫殺、吃子、評分
+            if (a.isLoop !== b.isLoop) return a.isLoop ? 1 : -1;
+            const pa = Number.isFinite(a.matePlies) ? a.matePlies : 999;
+            const pb = Number.isFinite(b.matePlies) ? b.matePlies : 999;
+            if (pa !== pb) return pa - pb;
+            if (a.enemyReplies !== b.enemyReplies) return a.enemyReplies - b.enemyReplies;
+            if (a.isOneMoveThreat !== b.isOneMoveThreat) return a.isOneMoveThreat ? -1 : 1;
+            if (a.isCapture !== b.isCapture) return a.isCapture ? -1 : 1;
+            return (b.score || 0) - (a.score || 0);
+          }
+
+          if (ta === 1) {
+            if (a.isLoop !== b.isLoop) return a.isLoop ? 1 : -1;
+            const diff = (b.score || 0) - (a.score || 0);
+            if (Math.abs(diff) <= 40) {
+              if (a.enemyReplies !== b.enemyReplies) return a.enemyReplies - b.enemyReplies;
+              if (a.isOneMoveThreat !== b.isOneMoveThreat) return a.isOneMoveThreat ? -1 : 1;
+              if (a.isCapture !== b.isCapture) return a.isCapture ? -1 : 1;
+            }
+            return diff;
+          }
+
+          // 都是必敗：非迴圈優先，其次撐最久
+          if (a.isLoop !== b.isLoop) return a.isLoop ? 1 : -1;
+          return (b.matePlies || 0) - (a.matePlies || 0);
+        });
+
+        return enriched;
       }
     };
 
@@ -8771,6 +8885,188 @@
         }
       }
 
+      // 4×4 兩段式快速驗證專用（PV×1 / PV×3）：使用獨立 searchLock 與早停機制，絕不覆寫主面板 Store.state.aiResult
+      async function verifyPosition(posInfo, options = {}) {
+        if (!posInfo || posInfo.winner || !isIsolatedReady()) return null;
+        const multiPv = Math.max(1, Math.min(3, Number(options.multiPv) || 1));
+        const timeLimitMs = Math.max(400, Number(options.timeLimitMs) || 3000);
+        const maxDepth = Math.max(6, Number(options.maxDepth) || 14);
+        const signal = options.signal || null;
+        if (signal && signal.aborted) return { aborted: true };
+
+        let sf;
+        try {
+          sf = await ensureEngine();
+        } catch (_) {
+          return null;
+        }
+        if (signal && signal.aborted) return { aborted: true };
+
+        const cols = posInfo.cols || 4;
+        const rows = posInfo.rows || 4;
+        const sideStr = posInfo.turnSide || 'me';
+        const variantName = rows >= 4 ? 'pukapuka4x4' : 'dobutsu';
+        const fen = toDobutsuFen(posInfo.board, posInfo.bench || { me: [], enemy: [] }, sideStr, cols, rows);
+
+        const runTask = async () => {
+          if (signal && signal.aborted) return { aborted: true };
+          const pvMap = new Map();
+          let bestDepth = 1;
+          let bestNodes = 0;
+          let wasAborted = false;
+          let limitTimer = null;
+          let abortPollTimer = null;
+          let stopSent = false;
+
+          try {
+            await syncEngineConfig(sf, variantName, multiPv);
+            if (signal && signal.aborted) return { aborted: true };
+
+            await new Promise((resolve) => {
+              let settled = false;
+              const finish = (reason = 'done') => {
+                if (settled) return;
+                settled = true;
+                if (reason === 'aborted' || reason === 'preempted') wasAborted = true;
+                activeListener = null;
+                if (bgAbortFn === finish) bgAbortFn = null;
+                resolve();
+              };
+              bgAbortFn = finish;
+
+              const sendStop = () => {
+                if (stopSent) return;
+                stopSent = true;
+                try { sf.postMessage('stop'); } catch (_) {}
+              };
+
+              limitTimer = setTimeout(() => {
+                sendStop();
+              }, timeLimitMs + 120);
+
+              if (signal) {
+                abortPollTimer = setInterval(() => {
+                  if (signal.aborted) {
+                    sendStop();
+                    finish('aborted');
+                  }
+                }, 80);
+              }
+
+              activeListener = (line) => {
+                if (signal && signal.aborted) {
+                  sendStop();
+                  finish('aborted');
+                  return;
+                }
+                if (typeof line !== 'string') return;
+                if (line.startsWith('info ') && line.includes(' pv ')) {
+                  const depthM = /\bdepth (\d+)/.exec(line);
+                  const mpvM = /\bmultipv (\d+)/.exec(line);
+                  const nodesM = /\bnodes (\d+)/.exec(line);
+                  const scoreM = /\bscore (cp|mate) (-?\d+)/.exec(line);
+                  const pvM = /\bpv (.+)$/.exec(line);
+                  if (!scoreM || !pvM) return;
+
+                  const d = depthM ? Number(depthM[1]) : bestDepth;
+                  const mpv = mpvM ? Number(mpvM[1]) : 1;
+                  if (d > bestDepth) bestDepth = d;
+                  if (nodesM) bestNodes = Number(nodesM[1]);
+
+                  const isBound = /\b(upperbound|lowerbound)\b/.test(line);
+                  if (isBound && pvMap.has(mpv)) return;
+
+                  const kind = scoreM[1];
+                  const rawVal = Number(scoreM[2]);
+                  let isForcedWin = false;
+                  let isForcedLoss = false;
+                  let matePlies = Infinity;
+                  let score = rawVal;
+                  if (kind === 'mate') {
+                    if (rawVal > 0) {
+                      isForcedWin = true;
+                      matePlies = Math.max(1, rawVal * 2 - 1);
+                      score = Config.MATE_SCORE - matePlies;
+                    } else if (rawVal < 0) {
+                      isForcedLoss = true;
+                      matePlies = Math.max(1, Math.abs(rawVal) * 2);
+                      score = -Config.MATE_SCORE + matePlies;
+                    }
+                  }
+
+                  const tokens = pvM[1].trim().split(/\s+/);
+                  const { pv, winType } = decodeUciPv(tokens, posInfo.board, posInfo.bench || { me: [], enemy: [] }, sideStr, cols, rows);
+                  if (pv.length > 0) {
+                    pvMap.set(mpv, { depth: d, score, isForcedWin, isForcedLoss, matePlies, pv, winType: winType || 'capture' });
+                  }
+
+                  // 強制必勝穩定後提早收網，避免無謂等待
+                  const p1 = pvMap.get(1);
+                  if (p1 && p1.isForcedWin && !isBound) {
+                    if (multiPv === 1 && (p1.matePlies <= 3 || d >= 8)) {
+                      sendStop();
+                    } else if (multiPv > 1 && d >= 10 && pvMap.size >= multiPv) {
+                      sendStop();
+                    }
+                  }
+                } else if (line.startsWith('bestmove ')) {
+                  finish('done');
+                }
+              };
+
+              sf.postMessage(`position fen ${fen}`);
+              sf.postMessage(`go depth ${maxDepth} movetime ${timeLimitMs}`);
+            });
+          } finally {
+            if (limitTimer) clearTimeout(limitTimer);
+            if (abortPollTimer) clearInterval(abortPollTimer);
+          }
+
+          if (wasAborted || (signal && signal.aborted)) return { aborted: true };
+          const slots = multiPv === 1 ? [1] : [1, 2, 3];
+          const candidates = slots
+            .map((k) => pvMap.get(k))
+            .filter((c) => c && c.pv && c.pv.length > 0)
+            .map((c, idx) => ({
+              rank: idx + 1,
+              move: c.pv[0],
+              side: sideStr,
+              score: c.score,
+              isForcedWin: c.isForcedWin,
+              isForcedLoss: c.isForcedLoss,
+              matePlies: c.matePlies,
+              winType: c.winType || 'capture',
+              pv: c.pv
+            }));
+
+          if (candidates[0] && candidates[0].isForcedWin && candidates[0].matePlies < Infinity) {
+            FastAI.recordExternalProvenWin(
+              posInfo.board, posInfo.bench || { me: [], enemy: [] }, sideStr, cols, rows,
+              candidates[0].pv, candidates[0].matePlies, candidates[0].winType || 'capture'
+            );
+          }
+
+          return {
+            aborted: false,
+            depth: bestDepth,
+            nodes: bestNodes,
+            multiPv,
+            best: candidates[0] || null,
+            candidates
+          };
+        };
+
+        const prev = searchLock;
+        let releaseLock;
+        searchLock = new Promise((r) => { releaseLock = r; });
+        try {
+          await prev;
+          return await runTask();
+        } finally {
+          releaseLock();
+        }
+      }
+
       return {
         isIsolatedReady,
         getEngineOptions,
@@ -8782,6 +9078,7 @@
         ensureEngine,
         preemptBackground,
         solvePosition,
+        verifyPosition,
         runSearch,
         stopSearch
       };
@@ -9157,6 +9454,19 @@
           }
           const fbBtn = panel.querySelector('#tbFallbackEmbedBtn');
           if (fbBtn && posStr) fbBtn.onclick = () => openEmbedModal(posStr);
+          return;
+        }
+
+        if (payload.gameOver) {
+          const isMeWin = payload.winner === 'me';
+          panel.innerHTML = `
+            ${headerHtml}
+            <div class="rounded-lg ${isMeWin ? 'bg-emerald-950/55 border-emerald-400/50 text-emerald-100' : 'bg-rose-950/50 border-rose-400/50 text-rose-100'} border p-2.5 text-center space-y-1">
+              <div class="text-xs font-black">${isMeWin ? '🏆 此盤面已分出勝負（我方獲勝）' : '⚠️ 此盤面已分出勝負（敵方獲勝）'}</div>
+              <div class="text-[10px] opacity-85">已抵達終局，無需再查詢終局表。</div>
+            </div>
+          `;
+          bindHeaderEvents(panel, '');
           return;
         }
 
@@ -9714,6 +10024,14 @@
       async function refreshForCurrentPos(force = false) {
         const posInfo = Store.computePosition(false);
         if (!posInfo) return;
+        const hasMeK = posInfo.board.some((p) => p.side === 'me' && p.type === 'K');
+        const hasEnK = posInfo.board.some((p) => p.side === 'enemy' && p.type === 'K');
+        if (posInfo.winner || !hasMeK || !hasEnK) {
+          lastQueriedPos = '';
+          const winSide = posInfo.winner === 'enemy' || (!hasMeK && hasEnK) ? 'enemy' : 'me';
+          renderPanel({ ok: true, gameOver: true, winner: winSide, posStr: '' });
+          return;
+        }
         const conv = stateToDobutsuPos(posInfo.board, posInfo.bench, posInfo.turnSide, posInfo.cols, posInfo.rows);
         if (!conv.ok) {
           lastQueriedPos = '';
@@ -9848,6 +10166,7 @@
       dragBranchIdx: null,
       cloudPushTimer: null,
       cancelFasterMateCheck: null,
+      pvVerifyAbort: null,
 
       state: {
         activeMode: 'solo',
@@ -9876,6 +10195,7 @@
         aiResult: null,
         aiProgressCompact: '',
         fasterMateRunId: 0,
+        pvVerifyRunId: 0,
         showTranspositions: false,
         transpositionMatches: [],
         hideZeroHit: true,
@@ -10378,6 +10698,11 @@
         Store.state.aiRunning = false;
         Store.state.aiProgressCompact = '';
         Store.state.pvPreviewIndex = null;
+        if (Store.pvVerifyAbort) {
+          Store.pvVerifyAbort();
+          Store.pvVerifyAbort = null;
+        }
+        Store.state.pvVerifyRunId++;
         FastAI.cancelActiveSearch();
         if (typeof FairyEngine !== 'undefined') FairyEngine.stopSearch();
         if (wasManualRunning && typeof AutoFinisher !== 'undefined' && typeof AutoFinisher.pauseTemporarily === 'function') {
@@ -12670,6 +12995,10 @@
           console.error('建立 AI 路線子樹失敗:', err);
           Utils.showToast(`⚠️ 建立 AI 路線失敗：${err.message}`, 'error');
           return;
+        }
+
+        if (chain && !Array.isArray(chain) && !TreeUtils.isTerminalNode(chain) && chain.side === 'me') {
+          chain.pvVerified = true;
         }
 
         const commitWrite = () => {
@@ -15055,18 +15384,37 @@
         panelEl.appendChild(list);
       },
 
-      // 非同步延遲偵測更快殺法（絕不阻塞點擊渲染）
+      // 非同步延遲偵測更快殺法（4×3 零 AI 直接跳過；4×4 改由兩段式 PV1→PV3 極速驗證接手）
       scheduleFasterMateCheck(pos) {
         const banner = document.getElementById('fasterMateBanner');
         if (Store.cancelFasterMateCheck) {
           Store.cancelFasterMateCheck();
           Store.cancelFasterMateCheck = null;
         }
+        if (Store.pvVerifyAbort) {
+          Store.pvVerifyAbort();
+          Store.pvVerifyAbort = null;
+        }
+        ++Store.state.pvVerifyRunId;
         const myCheckId = ++Store.state.fasterMateRunId;
         if (banner) banner.classList.add('hidden');
 
-        if (Config.READ_ONLY_MODE || !pos || Store.state.recordMode || pos.turnSide !== 'me' || !pos.node || TreeUtils.isTerminalNode(pos.node) || Array.isArray(pos.node)) {
+        if (Config.READ_ONLY_MODE || !pos || Store.state.recordMode || pos.winner || pos.turnSide !== 'me' || !pos.node || TreeUtils.isTerminalNode(pos.node) || Array.isArray(pos.node)) {
           return;
+        }
+        // 4×3 零 AI：完全停用更快殺法檢查
+        if (pos.cols === 4 && pos.rows === 3) {
+          return;
+        }
+        // 4×4：已通過 PV 驗證直接略過；未驗證時若自動算開啟且 Fairy WASM 就緒，直接啟動兩段式 PV1→PV3 驗證
+        if (pos.cols === 4 && pos.rows === 4) {
+          if (pos.node.pvVerified) return;
+          if (typeof FairyEngine !== 'undefined' && FairyEngine.isIsolatedReady()) {
+            if (FairyEngine.getEngineOptions().autoRun && !Store.state.aiRunning) {
+              UI.schedule4x4PvVerify(pos, { force: false });
+            }
+            return;
+          }
         }
 
         const recordedPlies = TreeUtils.getShortestWinPlies(pos.node);
@@ -15138,6 +15486,282 @@
             };
           }
         }, 60);
+      },
+
+      // 4×4 兩段式極速驗證：先 PV×1 比對原錄，相同即靜默標記 pvVerified；不同才跑 PV×3 複驗、去迴圈並推薦最易勝步
+      schedule4x4PvVerify(pos, options = {}) {
+        const force = Boolean(options && options.force);
+        if (Store.pvVerifyAbort) {
+          Store.pvVerifyAbort();
+          Store.pvVerifyAbort = null;
+        }
+        const myVerifyId = ++Store.state.pvVerifyRunId;
+        const banner = document.getElementById('fasterMateBanner');
+        if (banner) banner.classList.add('hidden');
+
+        if (Config.READ_ONLY_MODE || !pos || pos.cols !== 4 || pos.rows !== 4 || Store.state.recordMode || pos.winner) return;
+        if (pos.turnSide !== 'me' || !pos.node || TreeUtils.isTerminalNode(pos.node) || Array.isArray(pos.node)) return;
+        if (!force && pos.node.pvVerified) return;
+        if (typeof FairyEngine === 'undefined' || typeof FairyEngine.verifyPosition !== 'function') return;
+        if (!force && (!FairyEngine.getEngineOptions().autoRun || Store.state.aiRunning)) return;
+
+        const targetNode = pos.node;
+        const snapBoard = pos.board.map((p) => ({ ...p }));
+        const snapBench = { me: [...pos.bench.me], enemy: [...pos.bench.enemy] };
+        const snapOpIdx = Store.state.openingIndex;
+        const snapPathLen = Store.state.path.length;
+        const priorHashes = FastAI.computeHistoryHashes(pos.opening, Store.state.path);
+        const curHash = FastAI.getPosHash(FastAI.createFastPos(snapBoard, snapBench, 'me', 4, 4));
+        if (!force && Store.state.aiDismissedHash === curHash) return;
+
+        let prevMeStep = null;
+        for (let i = Store.state.path.length - 1; i >= 0; i--) {
+          if (Store.state.path[i] && Store.state.path[i].side === 'me') {
+            prevMeStep = Store.state.path[i];
+            break;
+          }
+        }
+
+        const ac = { aborted: false };
+        let startTimer = null;
+        Store.pvVerifyAbort = () => {
+          ac.aborted = true;
+          if (startTimer) {
+            clearTimeout(startTimer);
+            startTimer = null;
+          }
+        };
+
+        const isStillSameNode = () => {
+          if (ac.aborted || Store.state.pvVerifyRunId !== myVerifyId) return false;
+          if (Store.state.recordMode || Store.state.openingIndex !== snapOpIdx || Store.state.path.length !== snapPathLen) return false;
+          const livePos = Store.computePosition(false);
+          return Boolean(livePos && livePos.node === targetNode && !livePos.winner);
+        };
+
+        const setBadgeUi = (text, styleKind = 'idle') => {
+          const btn = document.getElementById('pvVerifyStatusBtn');
+          if (!btn) return;
+          btn.textContent = text;
+          btn.className = 'px-1.5 py-0.5 rounded-lg border text-[10px] font-extrabold transition ' + (
+            styleKind === 'verified'
+              ? 'bg-emerald-500/20 hover:bg-emerald-500/35 border-emerald-400/50 text-emerald-200'
+              : styleKind === 'running'
+                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200 animate-pulse'
+                : styleKind === 'warn'
+                  ? 'bg-amber-500/25 hover:bg-amber-500/40 border-amber-400/60 text-amber-200'
+                  : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-300'
+          );
+          if (styleKind === 'verified') {
+            btn.title = '已通過 Fairy PV 驗證，不再自動重驗（點擊可手動重新驗證）';
+          }
+        };
+
+        const restoreIdleBadge = () => {
+          if (!isStillSameNode()) return;
+          setBadgeUi(targetNode.pvVerified ? '✅ 已驗' : '🔎 驗證', targetNode.pvVerified ? 'verified' : 'idle');
+        };
+
+        const markVerifiedSilently = (manualToastMsg) => {
+          if (!isStillSameNode()) return;
+          targetNode.pvVerified = true;
+          Store.saveOpenings(true);
+          if (banner) banner.classList.add('hidden');
+          setBadgeUi('✅ 已驗', 'verified');
+          if (force && manualToastMsg) {
+            Utils.showToast(manualToastMsg);
+          }
+        };
+
+        const delayMs = force ? 0 : 70;
+        startTimer = setTimeout(async () => {
+          startTimer = null;
+          if (!isStillSameNode()) return;
+          if (!force && Store.state.aiRunning) {
+            restoreIdleBadge();
+            return;
+          }
+
+          const recSig = Rules.moveSignature(targetNode);
+          const recOngoing = TreeUtils.countOngoingNodes(targetNode);
+          const recWorstPlies = TreeUtils.getWorstWinPlies(targetNode);
+          const recIsFullyClosedWin = recOngoing === 0 && recWorstPlies < Infinity;
+          const posSnap = { board: snapBoard, bench: snapBench, cols: 4, rows: 4, turnSide: 'me', winner: null };
+
+          setBadgeUi('⏳ PV×1...', 'running');
+          let res1 = null;
+          try {
+            res1 = await FairyEngine.verifyPosition(posSnap, { multiPv: 1, timeLimitMs: 3000, maxDepth: 14, signal: ac });
+          } catch (err) {
+            console.warn('PV×1 驗證略過:', err);
+            restoreIdleBadge();
+            return;
+          }
+          if (!isStillSameNode() || !res1 || res1.aborted || !res1.best || !res1.best.move) {
+            restoreIdleBadge();
+            return;
+          }
+
+          const top1Step = Rules.formatMoveToStep('me', res1.best.move);
+          const top1Sig = Rules.moveSignature(top1Step);
+          const missingOneMoveTerm = Boolean(
+            res1.best.isForcedWin &&
+            res1.best.matePlies === 1 &&
+            !(TreeUtils.isTerminalNode(targetNode.next) && (targetNode.next.win === 'capture' || targetNode.next.win === 'goal'))
+          );
+
+          // 階段一：PV×1 與原錄完全一致（且無遺漏 1 步終局）→ 靜默過關，不打擾
+          if (top1Sig === recSig && !missingOneMoveTerm) {
+            markVerifiedSilently('✅ PV×1 驗證通過：與原錄最佳解一致');
+            return;
+          }
+          // 若原錄已完全收尾且步數不慢於 PV×1 最快殺步，亦無需取代
+          if (recIsFullyClosedWin && res1.best.isForcedWin && res1.best.matePlies >= recWorstPlies && !missingOneMoveTerm) {
+            markVerifiedSilently('✅ PV×1 驗證通過：原錄已全收尾且不慢於最佳解');
+            return;
+          }
+
+          // 階段二：PV×1 與原錄不同 → 補跑 PV×3 複驗並扣除迴圈／挑最易勝
+          setBadgeUi('⏳ PV×3...', 'running');
+          let res3 = null;
+          try {
+            res3 = await FairyEngine.verifyPosition(posSnap, { multiPv: 3, timeLimitMs: 3000, maxDepth: 14, signal: ac });
+          } catch (err) {
+            console.warn('PV×3 複驗略過:', err);
+            restoreIdleBadge();
+            return;
+          }
+          if (!isStillSameNode() || !res3 || res3.aborted || !Array.isArray(res3.candidates) || res3.candidates.length === 0) {
+            restoreIdleBadge();
+            return;
+          }
+
+          const ranked = Rules.rank4x4PvCandidates(posSnap, res3.candidates, priorHashes, prevMeStep);
+          const nonLoop = ranked.filter((c) => !c.isLoop);
+          const filteredLoopCount = ranked.length - nonLoop.length;
+
+          // 若所有 PV×3 候選皆為迴圈／重複步，絕不建議取代
+          if (nonLoop.length === 0) {
+            markVerifiedSilently('✅ PV×3 複驗：無更佳非迴圈步，維持原錄');
+            return;
+          }
+
+          const bestCand = nonLoop[0];
+          const recCand = nonLoop.find((c) => c.sig === recSig) || null;
+          const bestMissingOneMove = Boolean(
+            bestCand.isForcedWin &&
+            bestCand.matePlies === 1 &&
+            bestCand.sig === recSig &&
+            !(TreeUtils.isTerminalNode(targetNode.next) && (targetNode.next.win === 'capture' || targetNode.next.win === 'goal'))
+          );
+
+          // 扣掉迴圈後第一名就是原錄（且無遺漏 1 步終局）→ 靜默過關
+          if (bestCand.sig === recSig && !bestMissingOneMove) {
+            markVerifiedSilently('✅ PV×3 複驗通過：扣掉迴圈後原錄即為最佳解');
+            return;
+          }
+
+          // 若原錄也在非迴圈候選內且並列最佳：
+          if (recCand && !bestMissingOneMove) {
+            if (bestCand.isForcedWin && recCand.isForcedWin && recCand.matePlies <= bestCand.matePlies) {
+              if (recIsFullyClosedWin || recCand.enemyReplies <= bestCand.enemyReplies) {
+                markVerifiedSilently('✅ PV×3 複驗通過：原錄同為最快必勝且不輸推薦步');
+                return;
+              }
+            } else if (!bestCand.isForcedWin && !recCand.isForcedLoss && ((bestCand.score || 0) - (recCand.score || 0) <= 40)) {
+              markVerifiedSilently('✅ PV×3 複驗通過：原錄與最佳解評分相當');
+              return;
+            }
+          }
+
+          // 若原錄已經完全收尾必勝，除非推薦步嚴格縮短殺步，否則不要取代
+          if (recIsFullyClosedWin && !bestMissingOneMove) {
+            if (!bestCand.isForcedWin || bestCand.matePlies >= recWorstPlies) {
+              markVerifiedSilently('✅ PV×3 複驗通過：原錄已全收尾且無更短殺法');
+              return;
+            }
+          }
+
+          // 確定有更佳／更短／更易贏的非迴圈走法 → 置頂推薦卡片
+          if (!banner) return;
+          setBadgeUi('💡 有更佳解', 'warn');
+          banner.classList.remove('hidden');
+          if (UI.isMobileViewport()) UI.setMobileAiExpanded(true);
+
+          const bestHands = bestCand.isForcedWin ? Math.max(1, Math.ceil(bestCand.matePlies / 2)) : null;
+          const titleText = bestMissingOneMove
+            ? '🔧 此步已達 1 手必勝，但尚未標記終局收尾！'
+            : (bestCand.isForcedWin
+                ? (recCand && recCand.isForcedWin && recCand.matePlies === bestCand.matePlies
+                    ? `💡 同為 ${bestHands} 手勝，推薦更少應手路線（對手僅 ${bestCand.enemyReplies} 步）`
+                    : `✨ PV×3 推薦更佳必勝（${bestHands} 手勝・對手僅 ${bestCand.enemyReplies} 應手）`)
+                : `💡 PV×3 發現更強走法（評分 ${bestCand.score > 0 ? '+' : ''}${bestCand.score}・對手 ${bestCand.enemyReplies} 應手）`);
+
+          const altHtml = nonLoop.slice(1, 3).map((alt, i) => {
+            const altTag = alt.isForcedWin
+              ? `${Math.max(1, Math.ceil(alt.matePlies / 2))}手勝`
+              : (alt.isForcedLoss ? `必敗` : `${alt.score > 0 ? '+' : ''}${alt.score}`);
+            return `<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-300">#${i + 2} ${Utils.escapeHtml(alt.step.label)}（${altTag}・${alt.enemyReplies}應）</span>`;
+          }).join(' ');
+
+          banner.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-amber-200">${titleText}</span>
+              ${filteredLoopCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-300 shrink-0">已扣 ${filteredLoopCount} 迴圈</span>` : ''}
+            </div>
+            <div class="text-xs text-slate-100">
+              ⭐ 置頂推薦：<strong class="text-emerald-300">${Utils.escapeHtml(bestCand.step.label)}</strong>
+              <span class="text-[11px] text-slate-400 ml-1">（原錄：${Utils.escapeHtml(targetNode.label || targetNode.move?.text || '')}）</span>
+            </div>
+            ${altHtml ? `<div class="flex flex-wrap gap-1">${altHtml}</div>` : ''}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+              <button type="button" id="applyPvVerifyRecBtn" class="py-1.5 px-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black transition">
+                ✨ 採用推薦並標記已驗
+              </button>
+              <button type="button" id="keepRecordedPvVerifiedBtn" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-extrabold transition">
+                ✅ 維持原錄並標記已驗（不再問）
+              </button>
+            </div>
+          `;
+
+          banner.querySelector('#applyPvVerifyRecBtn').onclick = () => {
+            Store.pushUndoSnapshot('採用 PV×3 推薦走法');
+            const winTerm = bestCand.isForcedWin ? (bestCand.winType || 'capture') : 'ongoing';
+            const pvMoves = Array.isArray(bestCand.pv) && bestCand.pv.length > 0 ? bestCand.pv : [bestCand.move];
+            let newNode = null;
+            let branchCount = 1;
+            let isComplete = false;
+            if (bestCand.isForcedWin && bestCand.matePlies <= 5 && pvMoves.length <= 5) {
+              const built = Rules.buildFasterMateSubtree(snapBoard, snapBench, 4, 4, pvMoves, winTerm);
+              newNode = built.node;
+              branchCount = built.branchCount || 1;
+              isComplete = !!built.isComplete;
+            }
+            if (!newNode) {
+              newNode = Rules.buildAutoTaggedChain(snapBoard, snapBench, 4, 4, pvMoves, winTerm);
+            }
+            if (newNode && !Array.isArray(newNode) && !TreeUtils.isTerminalNode(newNode)) {
+              newNode.pvVerified = true;
+              if (bestMissingOneMove && targetNode?.move?.note && newNode.move && !newNode.move.note) {
+                newNode.move.note = targetNode.move.note;
+              }
+            }
+            Store.attachSubtreeAtCurrentPath(newNode, true);
+            Store.saveOpenings(true);
+            Utils.showToast(isComplete && branchCount > 1
+              ? `✨ 已採用推薦並自動補齊 ${branchCount} 條必勝分支（已標記 ✅ 已驗）`
+              : '✨ 已採用 PV×3 推薦走法並標記 ✅ 已驗！');
+            UI.renderAll();
+          };
+
+          banner.querySelector('#keepRecordedPvVerifiedBtn').onclick = () => {
+            targetNode.pvVerified = true;
+            Store.saveOpenings(true);
+            banner.classList.add('hidden');
+            setBadgeUi('✅ 已驗', 'verified');
+            Utils.showToast('✅ 已維持原錄並標記已驗，之後不再自動詢問');
+          };
+        }, delayMs);
       },
 
       renderRightPanel() {
@@ -15279,7 +15903,7 @@
                   </button>
                 </div>
               ` : ''}
-              ${!sandboxEnded ? `
+              ${!sandboxEnded && !is4x3 ? `
                 <button type="button" id="quickAiDeepTermBtn" class="w-full py-2 px-2 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-xs font-extrabold text-cyan-100 transition">
                   🐟 Fairy-Stockfish 最優解
                 </button>
@@ -15311,6 +15935,9 @@
               FairyEngine.runSearch();
             };
           } else {
+            const hideContinueBtn = is4x3 && isWin && !isFalseWin;
+            const hideQuickAiBtn = is4x3 || (isWin && !isFalseWin);
+            const showActionRow = !hideContinueBtn || !hideQuickAiBtn;
             actionEl.innerHTML = `
               ${isFalseWin ? `
                 <div id="falseWinAlertCard" class="p-3.5 rounded-xl border bg-rose-950/60 border-rose-500/70 space-y-2.5 text-center">
@@ -15329,7 +15956,7 @@
                 <div class="p-3.5 rounded-xl border ${isWin ? 'bg-emerald-950/45 border-emerald-400/50' : 'bg-slate-950/75 border-slate-700'} space-y-2 text-center">
                   <div class="text-base font-black ${isWin ? 'text-emerald-200' : 'text-amber-200'}">${Utils.escapeHtml(node?.msg || '⏸️ 此節點尚未錄製後續路線')}</div>
                   ${node?.note ? `<div class="text-xs text-slate-300">${Utils.escapeHtml(node.note)}</div>` : ''}
-                  ${!isWin && turnSide === 'enemy' ? `<div class="text-[11px] text-orange-200/90">💡 目前輪到對方：可直接點選棋盤上橘色敵棋直接補錄跟走，或點下方手動錄製／呼叫 AI</div>` : ''}
+                  ${!isWin && turnSide === 'enemy' ? `<div class="text-[11px] text-orange-200/90">💡 目前輪到對方：可直接點選棋盤上橘色敵棋直接補錄跟走${is4x3 ? '' : '，或點下方手動錄製／呼叫 AI'}</div>` : ''}
                 </div>
               `}
               ${bestTp ? `
@@ -15340,14 +15967,20 @@
                   </button>
                 </div>
               ` : ''}
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" id="continueRecordFromTermBtn" class="py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-xs font-extrabold text-emerald-100 transition">
-                  + 繼續錄製走法
-                </button>
-                <button type="button" id="quickAiFromTermBtn" class="py-2 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-xs font-extrabold text-cyan-100 transition">
-                  🐟 Fairy-SF 最優解
-                </button>
-              </div>
+              ${showActionRow ? `
+                <div class="grid ${!hideContinueBtn && !hideQuickAiBtn ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+                  ${!hideContinueBtn ? `
+                    <button type="button" id="continueRecordFromTermBtn" class="py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-xs font-extrabold text-emerald-100 transition">
+                      + 繼續錄製走法
+                    </button>
+                  ` : ''}
+                  ${!hideQuickAiBtn ? `
+                    <button type="button" id="quickAiFromTermBtn" class="py-2 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-xs font-extrabold text-cyan-100 transition">
+                      🐟 Fairy-SF 最優解
+                    </button>
+                  ` : ''}
+                </div>
+              ` : ''}
             `;
             const fixHereBtn = actionEl.querySelector('#fixFalseWinHereBtn');
             if (fixHereBtn && isFalseWin) {
@@ -15372,8 +16005,10 @@
             if (quickTpBtn && bestTp) {
               quickTpBtn.onclick = () => Store.importTranspositionSubtree(bestTp, 'replace');
             }
-            actionEl.querySelector('#continueRecordFromTermBtn').onclick = () => Store.enterRecordMode(false);
-            actionEl.querySelector('#quickAiFromTermBtn').onclick = () => FairyEngine.runSearch();
+            const contBtn = actionEl.querySelector('#continueRecordFromTermBtn');
+            if (contBtn) contBtn.onclick = () => Store.enterRecordMode(false);
+            const qAiBtn = actionEl.querySelector('#quickAiFromTermBtn');
+            if (qAiBtn) qAiBtn.onclick = () => FairyEngine.runSearch();
           }
         } else if (!Array.isArray(node) && node.side === 'me') {
           hideNormalPanelOn4x3 = is4x3;
@@ -15381,10 +16016,18 @@
           const keyLabel = rawExecKey === ' '
             ? 'Space (空白鍵)'
             : (rawExecKey === 'ArrowLeft' ? '←' : rawExecKey === 'ArrowRight' ? '→' : rawExecKey === 'ArrowUp' ? '↑' : rawExecKey === 'ArrowDown' ? '↓' : (rawExecKey && rawExecKey.length === 1 ? rawExecKey.toUpperCase() : rawExecKey));
+          const isPvVerified = Boolean(node.pvVerified);
           actionEl.innerHTML = `
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-sky-200 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>我方回合・必勝正解</span>
               <div class="flex items-center gap-1.5">
+                ${!is4x3 && !Config.READ_ONLY_MODE ? `
+                  <button type="button" id="pvVerifyStatusBtn" title="${isPvVerified ? '已通過 Fairy PV 驗證，不再自動重驗（點擊可手動重新驗證）' : '點擊立即執行 Fairy PV1→PV3 驗證'}" class="px-1.5 py-0.5 rounded-lg border text-[10px] font-extrabold transition ${
+                    isPvVerified
+                      ? 'bg-emerald-500/20 hover:bg-emerald-500/35 border-emerald-400/50 text-emerald-200'
+                      : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-300'
+                  }">${isPvVerified ? '✅ 已驗' : '🔎 驗證'}</button>
+                ` : ''}
                 ${!Config.READ_ONLY_MODE ? `<button type="button" id="replaceMeMoveBtn" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[11px] font-bold transition">🔄 替換正解</button>` : ''}
                 <span class="text-[11px] text-slate-400 font-bold">第 ${Math.floor(plies / 2) + 1} 手</span>
               </div>
@@ -15398,6 +16041,8 @@
           actionEl.querySelector('#executeMeBtn').onclick = () => Store.executeStep(node);
           const repBtn = actionEl.querySelector('#replaceMeMoveBtn');
           if (repBtn) repBtn.onclick = () => Store.enterRecordMode(true);
+          const pvBtn = actionEl.querySelector('#pvVerifyStatusBtn');
+          if (pvBtn) pvBtn.onclick = () => UI.schedule4x4PvVerify(pos, { force: true });
         } else {
           hideNormalPanelOn4x3 = is4x3;
           const rawBranches = Array.isArray(node) ? node : [node];
@@ -17710,10 +18355,10 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>🐟 4×4 純 Fairy-Stockfish 最強模式</strong>：移除舊版「持續深算／雙核必勝」按鈕，預設改為 <code>PV×1</code> 單線極速（快 2–3 倍）＋最大核心＋高容量 Hash＋無上限思考；輪到我方且無後續路線時<strong>自動啟動計算</strong>（絕不算對手回合，附 <code>🔄 自動算</code> 開關與停算不重跑保護）</li>
-                  <li><strong>🦁 4×3 終局表智慧過濾（藏必敗 ＋ 退回原路沉底）</strong>：4×3 輪我方只要已有必勝步，預設自動隱藏必敗／和局步（可點展開）；全是必敗時自動偵測「把剛走出的子退回原位／重複盤面」，標上 <code>↩️回原路</code> 並沉底不排第 1 步</li>
-                  <li><strong>🗑️ 4×3 單列刪錄 ＋ 點 <code>🔥 遇過</code> 取消高亮</strong>：編輯版於終局表原錄列新增 <code>🗑️</code> 直接移除該條原錄，點擊 <code>🔥 遇過</code> 徽章可立即取消該步遇過標記與棋盤橘框高亮（皆支援 <code>Ctrl+Z</code> 復原）</li>
-                  <li><strong>🧹 一鍵清理全部未收尾（4×3 ＋ 4×4）</strong>：於 <code>📦 檔案</code> 與 <code>🩺 收尾健檢</code> 往上修剪清除所有未收尾殘枝，保留必勝路線、開局外殼與 4×3 遇過高亮</li>
+                  <li><strong>🦁 4×3 零 AI ＋ 清爽終局畫面</strong>：4×3 終局勝利卡移除殘留 <code>🐟 Fairy-SF 最優解</code> 與錄製按鈕並關閉更快殺法偵測；王已被吃／已分勝負時終局表改顯示綠色 <code>🏆 此盤面已分出勝負</code>，不再跳紅框錯誤與重試</li>
+                  <li><strong>⚡ 4×4 兩段式極速 PV1 → PV3 自動驗證</strong>：切到未驗證的 4×4 我方原錄步時先用 <code>PV×1</code> 直接秒驗，若與原錄一致即靜默標上 <code>✅ 已驗</code> 不打擾；不同時才補跑 <code>PV×3</code> 複驗、自動過濾迴圈／退回原位步，若原錄並列最佳或已全收尾且無更快殺法則靜默過關；僅在存在更佳非迴圈走法時，依「最少步數 → 非迴圈 → 對手應手最少」置頂推薦</li>
+                  <li><strong>✅ 已驗永久記憶（點擊可重驗）</strong>：通過驗證或採用的 4×4 我方步會寫入 <code>pvVerified</code>（合併保留、改錄自動清除），之後再經過直接跳過不再重算；卡片上的 <code>✅ 已驗</code> 徽章可隨時點擊手動重新驗證</li>
+                  <li><strong>🐟 4×4 純 Fairy-Stockfish 極速架構</strong>：預設 <code>PV×1</code> 單線極速＋最大核心＋高容量 Hash＋無上限思考，無路線自動起算我方回合</li>
                 </ul>
               </div>
 
