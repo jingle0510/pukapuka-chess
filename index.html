@@ -995,7 +995,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.12</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.13</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
@@ -1138,6 +1138,7 @@
           <button type="button" data-turn="me" class="mp-turn-btn py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-sky-500/30 border-sky-400 text-sky-100">🔵 我方先手</button>
           <button type="button" data-turn="enemy" class="mp-turn-btn py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-slate-900 border-slate-700 text-slate-300">🟠 對方先手</button>
         </div>
+        <button type="button" id="mpMercyModeBtn" title="多人放水模式：只走必勝路線，優先挑未重複盤面的最慢必勝步（避開三次重複和局）" class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-extrabold border transition bg-slate-900/90 border-slate-700 text-slate-300 hover:text-cyan-200 hover:border-cyan-400/50">💧 放水模式：關（改走未重複最慢必勝）</button>
       </div>
 
       <!-- 手機／平板專屬：篩到唯一定位自動載入並關閉抽屜 -->
@@ -1470,7 +1471,7 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.12',
+      APP_VERSION: 'v3.13',
       APP_BUILD_DATE: '2027.01.01',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
@@ -9627,13 +9628,20 @@
         panel.classList.remove('hidden');
 
         const posStr = payload.posStr || '';
+        const showMercyToggle = !Config.READ_ONLY_MODE && Store.state.activeMode === 'multiplayer';
+        const mercyOn = showMercyToggle && typeof Store.isMpMercyModeActive === 'function' && Store.isMpMercyModeActive();
         const headerHtml = `
-          <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-xs font-black text-emerald-200 truncate">🦁 4×3 終局表全步排行</span>
               ${payload.fromCache ? '<span class="px-1.5 py-0.2 rounded bg-teal-500/20 border border-teal-400/40 text-teal-200 text-[9px] font-bold shrink-0">快取</span>' : ''}
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+              ${showMercyToggle ? `<button type="button" id="tbMercyModeBtn" title="多人放水模式：只走必勝路線，優先挑未重複盤面的最慢必勝步（避開三次重複和局）" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
+                mercyOn
+                  ? 'bg-cyan-500/30 border-cyan-300/70 text-cyan-100 shadow-sm shadow-cyan-500/20'
+                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-cyan-200 hover:border-cyan-400/50'
+              }">💧 ${mercyOn ? '放水中' : '放水'}</button>` : ''}
               ${!Config.READ_ONLY_MODE ? '<button type="button" id="tbAuditSuboptimalBtn" title="純用 4×3 終局表掃描原錄非最快或會變輸的節點（不開 AI）" class="px-1.5 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-[10px] font-extrabold text-amber-100 transition">🔍 查非最快</button>' : ''}
               <button type="button" id="tbFilterSameDtmBtn" title="若同步數有多種走法，僅顯示原棋譜已錄選項並隱藏其餘並列步" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
                 filterSameDtm
@@ -9880,16 +9888,23 @@
           return out;
         }
 
+        const isMercyActive = isMeTurn && typeof Store.isMpMercyModeActive === 'function' && Store.isMpMercyModeActive();
         const repRankWin = (x) => ((x.nextRepCount || 1) >= 3 ? 2 : ((x.nextRepCount || 1) === 2 ? 1 : 0));
         const sortedWinAll = rawWinMoves
           .slice()
-          .sort((a, b) =>
-            (repRankWin(a) - repRankWin(b))
-            || (a.dtm - b.dtm)
-            || (Number(b.hasHit) - Number(a.hasHit))
-            || (Number(b.isRecorded) - Number(a.isRecorded))
-            || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99))
-          );
+          .sort((a, b) => {
+            if (isMercyActive) {
+              // 多人放水模式：先沒重複盤面 (1) > 第 2 次重複 (2) > 禁走第 3 次重複和局 (3+)，同級依最慢必勝（dtm 由大到小）
+              return (repRankWin(a) - repRankWin(b))
+                || (b.dtm - a.dtm)
+                || ((b.enemyReplies ?? 0) - (a.enemyReplies ?? 0));
+            }
+            return (repRankWin(a) - repRankWin(b))
+              || (a.dtm - b.dtm)
+              || (Number(b.hasHit) - Number(a.hasHit))
+              || (Number(b.isRecorded) - Number(a.isRecorded))
+              || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99));
+          });
         const sortedDrawAll = rawDrawMoves
           .slice()
           .sort((a, b) =>
@@ -9901,14 +9916,18 @@
           .slice()
           .sort((a, b) => (Number(a.isBacktrack) - Number(b.isBacktrack)) || (b.dtm - a.dtm) || (Number(b.hasHit) - Number(a.hasHit)) || (Number(b.isRecorded) - Number(a.isRecorded)));
 
-        // 4×3 原錄非最快解／將觸發和棋即時提醒（限輪我方且有原錄時自動比對，無需等預覽）
+        // 4×3 原錄非最快解／將觸發和棋即時提醒（限輪我方且有原錄時自動比對，無需等預覽；放水模式刻意求慢故略過「偏慢」提醒但仍防變輸／和棋）
         let suboptimalBannerHtml = '';
-        let recOptimalBadgeHtml = '';
+        let recOptimalBadgeHtml = isMercyActive
+          ? '<span id="tbMercyActiveBadge" class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/30 border border-cyan-300/60 text-cyan-100 text-[10px] font-black">💧 放水中（最慢必勝避和）</span>'
+          : '';
         let fastestWinItem = null;
         if (isMeTurn && recordedStepBySig.size > 0 && rawWinMoves.length > 0) {
-          fastestWinItem = rawWinMoves
-            .slice()
-            .sort((a, b) => (repRankWin(a) - repRankWin(b)) || (a.dtm - b.dtm) || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99)))[0];
+          fastestWinItem = isMercyActive
+            ? sortedWinAll[0]
+            : rawWinMoves
+                .slice()
+                .sort((a, b) => (repRankWin(a) - repRankWin(b)) || (a.dtm - b.dtm) || ((a.enemyReplies ?? 99) - (b.enemyReplies ?? 99)))[0];
           const recMoveItem = parsedMoves.find((x) => x.isRecorded) || null;
           if (recMoveItem && fastestWinItem) {
             const fastHands = Math.max(1, Math.ceil(fastestWinItem.dtm / 2));
@@ -9929,14 +9948,14 @@
               const badType = recMoveItem.result === 'loss' ? '變必敗' : '變和局';
               suboptimalBannerHtml = `
                 <div id="tbSuboptimalBanner" data-severity="blunder" class="p-2 rounded-lg bg-rose-950/65 border border-rose-400/65 space-y-1.5">
-                  <div class="text-[11px] font-black text-rose-200 leading-snug">🚨 原錄「${Utils.escapeHtml(recMoveItem.label)}」會${badType}！最快 ${fastHands} 手必勝（${fastestWinItem.dtm}p${fastRepliesTxt}）：<span class="text-emerald-300">${Utils.escapeHtml(fastestWinItem.label)}</span></div>
+                  <div class="text-[11px] font-black text-rose-200 leading-snug">🚨 原錄「${Utils.escapeHtml(recMoveItem.label)}」會${badType}！${isMercyActive ? '最慢' : '最快'} ${fastHands} 手必勝（${fastestWinItem.dtm}p${fastRepliesTxt}）：<span class="text-emerald-300">${Utils.escapeHtml(fastestWinItem.label)}</span></div>
                   <div class="flex flex-wrap gap-1.5">
-                    ${!Config.READ_ONLY_MODE ? '<button type="button" id="tbFixSuboptimalRecBtn" class="flex-1 py-1 px-2 rounded-md bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-[11px] font-black transition">⚡ 改錄最快解</button>' : ''}
-                    <button type="button" id="tbPlayFastestBtn" class="flex-1 py-1 px-2 rounded-md bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/55 text-sky-100 text-[11px] font-extrabold transition">▶ 先走最快解</button>
+                    ${!Config.READ_ONLY_MODE ? '<button type="button" id="tbFixSuboptimalRecBtn" class="flex-1 py-1 px-2 rounded-md bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-[11px] font-black transition">⚡ 改錄必勝解</button>' : ''}
+                    <button type="button" id="tbPlayFastestBtn" class="flex-1 py-1 px-2 rounded-md bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/55 text-sky-100 text-[11px] font-extrabold transition">▶ 先走必勝解</button>
                   </div>
                 </div>
               `;
-            } else if (recMoveItem.dtm > fastestWinItem.dtm) {
+            } else if (!isMercyActive && recMoveItem.dtm > fastestWinItem.dtm) {
               const slowBy = recMoveItem.dtm - fastestWinItem.dtm;
               suboptimalBannerHtml = `
                 <div id="tbSuboptimalBanner" data-severity="slower" class="p-2 rounded-lg bg-amber-950/60 border border-amber-400/60 space-y-1.5">
@@ -9947,7 +9966,7 @@
                   </div>
                 </div>
               `;
-            } else {
+            } else if (!isMercyActive) {
               recOptimalBadgeHtml = '<span id="tbRecOptimalBadge" class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/30 border border-emerald-300/50 text-emerald-100 text-[10px] font-black">✅ 原錄最快</span>';
             }
           }
@@ -9956,11 +9975,13 @@
         const groups = [
           {
             kind: 'win',
-            title: isMeTurn ? '必勝（最快殺・最易勝在前）' : '敵方必勝（敵最快殺在前）',
-            titleCls: isMeTurn ? 'text-emerald-300' : 'text-rose-300',
+            title: isMeTurn
+              ? (isMercyActive ? '💧 必勝（放水模式・未重複最慢殺在前）' : '必勝（最快殺・最易勝在前）')
+              : '敵方必勝（敵最快殺在前）',
+            titleCls: isMeTurn ? (isMercyActive ? 'text-cyan-300' : 'text-emerald-300') : 'text-rose-300',
             badgeCls: isMeTurn ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100' : 'bg-rose-500/25 border-rose-400/50 text-rose-100',
             arrowColor: isMeTurn ? '#34d399' : '#fb7185',
-            items: applySameDtmFilter(sortedWinAll)
+            items: isMercyActive ? sortedWinAll : applySameDtmFilter(sortedWinAll)
           },
           {
             kind: 'draw',
@@ -10297,6 +10318,10 @@
           }
         }
         const tbHitMap = (!isMpOpening && posInfo.turnSide === 'enemy' && curOpening?.tbHits?.[conv.pos]) ? curOpening.tbHits[conv.pos] : null;
+        const isMercyHm = posInfo.turnSide === 'me' && typeof Store.isMpMercyModeActive === 'function' && Store.isMpMercyModeActive();
+        const hmRepState = (isMercyHm && curOpening)
+          ? Rules.computePathRepetitionState(curOpening, Store.state.path, Store.getActiveFirstTurn())
+          : null;
 
         const moves = [];
         let minWinDtm = Infinity;
@@ -10314,17 +10339,29 @@
             )
           );
           const dtm = Number(m.dtm) || 0;
-          if (m.result === 'win' && dtm < minWinDtm) minWinDtm = dtm;
+          const nextRepCount = (isMercyHm && hmRepState && m.to)
+            ? Rules.getMoveRepetitionAfter(posInfo.board, posInfo.bench || { me: [], enemy: [] }, 'me', 4, 3, mv, hmRepState.counts).nextCount
+            : 1;
+          if (!isMercyHm && m.result === 'win' && dtm < minWinDtm) minWinDtm = dtm;
           if (m.result === 'loss' && dtm > maxLossDtm) maxLossDtm = dtm;
           moves.push({
             mv,
             result: m.result,
             dtm,
+            nextRepCount,
             isTerminal: !m.to,
             isRecorded: Boolean(recStep),
             hasHit,
             label: stepObj ? stepObj.label : m.move
           });
+        }
+        if (isMercyHm) {
+          const winMoves = moves.filter((x) => x.result === 'win');
+          if (winMoves.length > 0) {
+            const tierOf = (x) => ((x.nextRepCount || 1) >= 3 ? 2 : ((x.nextRepCount || 1) === 2 ? 1 : 0));
+            winMoves.sort((a, b) => (tierOf(a) - tierOf(b)) || (b.dtm - a.dtm));
+            minWinDtm = winMoves[0].dtm;
+          }
         }
         return {
           posStr: conv.pos,
@@ -10723,6 +10760,10 @@
         if (auditBtn) {
           auditBtn.onclick = () => openSuboptimalAuditModal('current');
         }
+        const mercyBtn = panel.querySelector('#tbMercyModeBtn');
+        if (mercyBtn) {
+          mercyBtn.onclick = () => Store.setMpMercyMode(!Store.state.mpMercyMode);
+        }
         const filterBtn = panel.querySelector('#tbFilterSameDtmBtn');
         if (filterBtn) {
           filterBtn.onclick = () => {
@@ -10901,6 +10942,7 @@
       state: {
         activeMode: 'solo',
         mpFirstTurn: 'me',
+        mpMercyMode: false,
         openingIndex: 0,
         userHasPickedOpening: false,
         mobileStickyBoard: true,
@@ -11114,6 +11156,23 @@
         UI.renderAll();
         if (!silent && changed && Store.state.activeMode === 'multiplayer') {
           Utils.showToast(nextTurn === 'enemy' ? '🟠 已切換為「對方先手」（獨立後手樹，可直接點敵棋跟走）' : '🔵 已切換為「我方先手」（完整保留單人路徑）');
+        }
+      },
+
+      isMpMercyModeActive() {
+        return !Config.READ_ONLY_MODE && Store.state.activeMode === 'multiplayer' && Boolean(Store.state.mpMercyMode);
+      },
+
+      setMpMercyMode(enabled, options = {}) {
+        const { silent = false } = options || {};
+        const nextVal = !Config.READ_ONLY_MODE && Boolean(enabled);
+        const changed = Store.state.mpMercyMode !== nextVal;
+        Store.state.mpMercyMode = nextVal;
+        UI.renderAll();
+        if (!silent && changed) {
+          Utils.showToast(nextVal
+            ? '💧 已開啟多人「放水模式」：優先選未重複盤面的最慢必勝步（絕不重複三次和局）'
+            : '⚡ 已關閉「放水模式」，恢復最快必勝排行');
         }
       },
 
@@ -13926,8 +13985,9 @@
           }`;
         });
 
-        // 同步多人模式先／後手切換列
+        // 同步多人模式先／後手切換列與放水模式開關
         const mpTurnBar = document.getElementById('mpFirstTurnBar');
+        const isMercyOn = typeof Store.isMpMercyModeActive === 'function' && Store.isMpMercyModeActive();
         if (mpTurnBar) {
           mpTurnBar.classList.toggle('hidden', !isMultiplayerMode);
           mpTurnBar.querySelectorAll('.mp-turn-btn').forEach((btn) => {
@@ -13941,6 +14001,15 @@
                 : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
             }`;
           });
+          const mercyBtn = document.getElementById('mpMercyModeBtn');
+          if (mercyBtn) {
+            mercyBtn.textContent = isMercyOn ? '💧 放水模式：開（最慢必勝・避和）' : '💧 放水模式：關';
+            mercyBtn.className = `w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition ${
+              isMercyOn
+                ? 'bg-cyan-500/30 hover:bg-cyan-500/40 border-cyan-300/75 text-cyan-100 shadow-sm shadow-cyan-500/20'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+            }`;
+          }
         }
 
         const totalRoutes = soloOps.reduce((sum, op) => sum + (op.routeCount || 0), 0);
@@ -13948,7 +14017,7 @@
         const subEl = document.getElementById('headerSubtitle');
         if (subEl) {
           if (isMultiplayerMode) {
-            subEl.textContent = `${Config.APP_VERSION}・👥 多人對戰區（僅 4×3 基礎開局）・${mpTurn === 'enemy' ? '🟠 對方先手（獨立後手樹）' : '🔵 我方先手（保留單人路徑）'}・不計入統計`;
+            subEl.textContent = `${Config.APP_VERSION}・👥 多人對戰區（僅 4×3 基礎開局）・${mpTurn === 'enemy' ? '🟠 對方先手' : '🔵 我方先手'}${isMercyOn ? '・💧 放水模式（最慢必勝避和）' : ''}・不計入統計`;
           } else {
             subEl.textContent = Config.READ_ONLY_MODE
               ? `唯讀分享版 ${Config.APP_VERSION}・已同步 ${soloOps.length} 組開局・${totalRoutes} 條實戰路線・4×3 終局表全解`
@@ -19214,9 +19283,9 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>👥 多人對戰區鎖定「4×3 基礎開局」</strong>：切到多人區自動跳轉並僅顯示標準 <code>4×3 基礎開局</code>，自動隱藏尺寸篩選、王位置過濾器、排序與新增開局，保留 <code>🔵 我方先手 / 🟠 對方先手</code> 一鍵切換</li>
-                  <li><strong>👀 觀看版移除多人模式</strong>：朋友唯讀分享版（<code>viewer.html</code>）移除多人切換與介面、全程專注單人開局導航</li>
-                  <li><strong>🔁 即時和局警戒 ＋ Fairy-SF 主動避和</strong>：承襲 v3.11 盤面重複次數警示、完整歷史步傳入引擎、自動 <code>PV×3</code> 避和（改路皆必敗則保和）與 4×3 終局表重複標記</li>
+                  <li><strong>💧 多人「放水模式」（最慢必勝・避和）</strong>：多人對戰區新增 <code>💧 放水模式</code> 開關（預設關，單人區與觀看版不受影響）；開啟後 4×3 終局表輪我方改優先推薦「<strong>還沒重複過盤面 → 最慢必勝（拖最多步才贏）</strong>」，第 3 次重複和棋一律沉底避開，空白鍵／數字鍵 1 與棋盤熱力標記同步連動</li>
+                  <li><strong>👥 多人區鎖定 4×3 基礎開局 ＋ 觀看版移除多人</strong>：承襲 v3.12 精簡多人區與純單人唯讀分享版</li>
+                  <li><strong>🔁 即時和局警戒 ＋ Fairy-SF 主動避和</strong>：盤面重複第 2／3 次即時警示、完整歷史步傳入引擎、自動 <code>PV×3</code> 避和（改路皆必敗則保和）</li>
                   <li><strong>⚡ 4×3 終局表極速體驗</strong>：原錄非最快即時提醒、下一步背景預抓、同速最少應手排序與一鍵 <code>🔍 查非最快</code></li>
                 </ul>
               </div>
@@ -22001,6 +22070,9 @@
         });
         document.querySelectorAll('#mpFirstTurnBar .mp-turn-btn').forEach((btn) => {
           btn.onclick = () => Store.setMpFirstTurn(btn.dataset.turn === 'enemy' ? 'enemy' : 'me');
+        });
+        bindClick('mpMercyModeBtn', () => {
+          Store.setMpMercyMode(!Store.state.mpMercyMode);
         });
         bindClick('openingFirstTurnBadge', () => {
           if (Store.state.activeMode === 'multiplayer') {
