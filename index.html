@@ -956,6 +956,213 @@
       }
     }
 
+    /* v3.14 彈窗／小視窗純棋盤極簡模式（整屏零捲動：超薄頂欄＋精簡備戰＋滿版棋盤自動高亮最佳解） */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    html.popup-compact,
+    html.popup-compact body {
+      height: 100dvh !important;
+      min-height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+    }
+    html.popup-compact body {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    html.popup-compact header {
+      padding: 3px 5px !important;
+      flex-shrink: 0 !important;
+    }
+    html.popup-compact #popupMiniBar {
+      display: flex !important;
+    }
+    html.popup-compact #mainHeaderInner {
+      height: 0 !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+    }
+    html.popup-compact #mainHeaderBrand,
+    html.popup-compact #mainHeaderActions > button {
+      display: none !important;
+    }
+    html.popup-compact #headerSecondaryTools.mobile-menu-open {
+      top: calc(100% + 4px) !important;
+      right: 6px !important;
+      max-height: calc(100dvh - 42px) !important;
+      padding: 0.4rem !important;
+    }
+    html.popup-compact main {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      padding: 3px 5px !important;
+      gap: 0 !important;
+      overflow: hidden !important;
+    }
+    html.popup-compact #rightColumnSection {
+      display: none !important;
+    }
+    html.popup-compact #centerColumnSection {
+      position: static !important;
+      top: auto !important;
+      width: 100% !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 3px 4px !important;
+      gap: 3px !important;
+      border-radius: 0.7rem !important;
+      box-shadow: none !important;
+      overflow: hidden !important;
+    }
+    html.popup-compact #centerColumnSection > * + * {
+      margin-top: 0 !important;
+    }
+    html.popup-compact #boardHeaderBar,
+    html.popup-compact #boardQuickActionBar {
+      display: none !important;
+    }
+    html.popup-compact #benchRowGrid {
+      gap: 4px !important;
+      flex-shrink: 0 !important;
+    }
+    html.popup-compact #benchRowGrid > div {
+      min-height: 24px !important;
+      padding: 2px 6px !important;
+      border-radius: 0.55rem !important;
+    }
+    html.popup-compact #benchRowGrid button {
+      font-size: 10px !important;
+      padding: 1px 5px !important;
+    }
+    html.popup-compact #boardCardOuter {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      padding: 3px !important;
+      border-radius: 0.7rem !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      overflow: hidden !important;
+    }
+    html.popup-compact #boardCardOuter > * + * {
+      margin-top: 0 !important;
+    }
+    html.popup-compact #boardCardOuter > .sm\:flex {
+      display: none !important;
+    }
+    html.popup-compact #kingThreatBanner,
+    html.popup-compact #drawRepetitionBanner,
+    html.popup-compact #pvPreviewBanner {
+      width: 100% !important;
+      padding: 2px 6px !important;
+      font-size: 10px !important;
+      line-height: 1.2 !important;
+      border-radius: 0.45rem !important;
+      flex-shrink: 0 !important;
+    }
+    html.popup-compact #boardFlexRow {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    html.popup-compact #boardWrapper {
+      margin: 0 auto !important;
+      flex: 0 0 auto !important;
+    }
+    html.popup-compact #boardWrapper.board-size-4x3 {
+      width: min(100%, calc((100dvh - 82px) * 1.333));
+      max-width: none;
+    }
+    html.popup-compact #boardWrapper.board-size-4x4 {
+      width: min(100%, calc(100dvh - 82px));
+      max-width: none;
+    }
+    @media (max-width: 639px) {
+      html.popup-compact.mobile-sticky-board #boardWrapper.board-size-4x3,
+      html.popup-compact.mobile-sticky-board #boardWrapper.board-size-4x4 {
+        max-width: none !important;
+      }
+    }
+    html.popup-compact #chessBoard {
+      gap: 3px !important;
+    }
+    html.popup-compact .board-cell {
+      border-radius: 0.45rem !important;
+      border-width: 1.5px !important;
+    }
+    html.popup-compact .piece-tile {
+      width: 86% !important;
+      height: 86% !important;
+      border-radius: 0.42rem !important;
+    }
+    html.popup-compact .piece-emoji {
+      font-size: clamp(0.85rem, 5.2dvh, 1.35rem) !important;
+      line-height: 1 !important;
+    }
+    html.popup-compact .piece-name {
+      font-size: clamp(8px, 2.8dvh, 11px) !important;
+      margin-top: 0 !important;
+      line-height: 1.05 !important;
+    }
+    html.popup-compact .piece-dir-dot {
+      width: 3.5px !important;
+      height: 3.5px !important;
+    }
+    html.popup-compact .board-cell > span.absolute.top-1\.5 {
+      font-size: 7.5px !important;
+      top: 1px !important;
+      left: 2px !important;
+      right: 2px !important;
+    }
+    html.popup-compact .drop-ghost-chip {
+      padding: 2px 4px !important;
+      gap: 0 !important;
+      border-radius: 0.45rem !important;
+    }
+    html.popup-compact .drop-ghost-chip span {
+      font-size: 9px !important;
+    }
+    html.popup-compact .tb-hm-badge {
+      font-size: 8px !important;
+      padding: 0 3px !important;
+      bottom: 1px !important;
+      left: 1px !important;
+    }
+    html.popup-compact #openingLocatorPanel {
+      width: min(86vw, 310px) !important;
+      padding: 8px 8px 14px !important;
+      gap: 6px !important;
+    }
+    html.popup-compact #modalBackdrop {
+      padding: 6px !important;
+    }
+    html.popup-compact #modalCard {
+      max-height: calc(100dvh - 12px) !important;
+    }
+    @media (max-height: 540px) {
+      #modalBackdrop {
+        padding: 6px !important;
+      }
+      #modalCard {
+        max-height: calc(100dvh - 12px) !important;
+      }
+      #openingLocatorPanel {
+        padding-bottom: 14px !important;
+      }
+    }
+
     /* 方案 B 桌機下拉選單與 #8 實戰未收錄合法落點樣式 */
     .hdr-dropdown-popover {
       background: rgba(15, 23, 42, 0.98);
@@ -987,22 +1194,35 @@
 
   <!-- 頂部導航列（方案 B：桌機精簡核心＋🎨顯示／📦檔案兩組下拉選單；手機單行＋☰浮動選單） -->
   <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-2.5 sm:px-5 py-1.5 lg:py-2">
-    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-3">
-      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+    <!-- 🪟 彈窗／小視窗專屬超薄單行工具列（僅 html.popup-compact 顯示，整屏只留棋盤＋高亮最佳解） -->
+    <div id="popupMiniBar" class="hidden items-center gap-1 w-full overflow-x-auto no-scrollbar">
+      <button id="popupOpenDrawerBtn" type="button" title="選擇開局" class="px-1.5 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600/45 border border-sky-400/55 text-[11px] font-extrabold text-sky-100 shrink-0 transition">🔍</button>
+      <button id="popupModeSwitchBtn" type="button" title="切換單人／多人對戰區" class="px-1.5 py-1 rounded-lg bg-violet-950/80 hover:bg-violet-900 border border-violet-400/50 text-[11px] font-extrabold text-violet-100 shrink-0 transition">👥多人</button>
+      <button id="popupFirstTurnBtn" type="button" title="切換多人我方先手／對方先手" class="hidden px-1.5 py-1 rounded-lg bg-sky-500/25 border border-sky-400/60 text-[11px] font-extrabold text-sky-100 shrink-0 transition">🔵先</button>
+      <button id="popupMercyBtn" type="button" title="切換多人放水模式（未重複最慢必勝）" class="hidden px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-extrabold text-slate-300 shrink-0 transition">💧放水</button>
+      <button id="popupUndoBtn" type="button" title="上一步" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-extrabold text-slate-100 shrink-0 transition">←</button>
+      <button id="popupResetBtn" type="button" title="重置回開局" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-extrabold text-slate-100 shrink-0 transition">🔄</button>
+      <span id="popupStatusPill" class="ml-auto px-1.5 py-0.5 rounded-md bg-blue-500/25 border border-blue-400/50 text-blue-100 text-[10px] font-black truncate max-w-[110px] shrink-0">🔵我方</span>
+      <button id="popupExpandBtn" type="button" title="切回完整畫面（退出彈窗極簡模式）" class="px-1.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-slate-200 shrink-0 transition">⊞</button>
+      <button id="popupMoreBtn" type="button" title="更多工具與設定" class="px-1.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-slate-200 shrink-0 transition">☰</button>
+    </div>
+
+    <div id="mainHeaderInner" class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-3">
+      <div id="mainHeaderBrand" class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-base sm:text-lg shadow-lg shadow-sky-500/20 shrink-0">
           🧭
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="text-sm sm:text-base font-extrabold text-white truncate"><span class="sm:hidden">漂漂大亂鬥</span><span class="hidden sm:inline">漂漂大亂鬥 (4x3 / 4x4) 實戰導航系統</span></h1>
-            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.13</button>
+            <button id="appVersionBadge" type="button" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 hover:border-sky-300 text-sky-200 text-[10px] font-black shrink-0 transition cursor-pointer" title="系統版本號（點擊查看更新資訊或一鍵強制更新版本）">v3.14</button>
             <span id="unsavedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold shrink-0">未備份</span>
           </div>
           <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-400 truncate">正在初始化輕量引擎與雲端棋譜...</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div id="mainHeaderActions" class="flex items-center gap-1.5 shrink-0">
         <!-- 手機／小平板開局抽屜按鈕 -->
         <button id="mobileOpenDrawerBtn" type="button" class="lg:hidden px-2.5 py-1.5 rounded-xl bg-sky-600/30 hover:bg-sky-600/45 border border-sky-400/55 text-xs font-extrabold text-sky-100 transition flex items-center gap-1">
           <span>🔍</span><span>開局</span>
@@ -1016,6 +1236,11 @@
         <button id="openCloudSyncBtn" type="button" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-xs font-bold text-emerald-200 transition flex items-center gap-1.5 shrink-0">
           <span id="cloudDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
           <span id="cloudStatusLabel" class="truncate max-w-[92px] sm:max-w-none">雲端同步</span>
+        </button>
+
+        <!-- 手機／彈窗純棋盤極簡模式開關 -->
+        <button id="popupCompactToggleBtn" type="button" aria-label="彈窗純棋盤模式" title="切換「彈窗純棋盤模式」：只留超薄頂欄＋完整棋盤＋高亮最佳解（小視窗自動啟用）" class="lg:hidden px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-200 transition">
+          🪟
         </button>
 
         <!-- 手機／小平板更多工具選單開關 -->
@@ -1210,7 +1435,7 @@
     <!-- 中欄：主棋盤、緊湊雙備戰區與棋盤下快捷操作列 -->
     <section id="centerColumnSection" class="sm:col-span-7 lg:col-span-5 bg-slate-900/75 border border-slate-800/90 rounded-2xl p-2.5 sm:p-3.5 lg:p-4 space-y-2 sm:space-y-3 shadow-xl">
       <!-- 盤面標頭 -->
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 sm:gap-2">
+      <div id="boardHeaderBar" class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 sm:gap-2">
         <div class="space-y-0.5 sm:space-y-1 min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-1.5">
             <span id="currentSizeBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold shrink-0">4x3</span>
@@ -1237,7 +1462,7 @@
       </div>
 
       <!-- 緊湊雙欄並排備戰區（左藍我方 / 右橘敵方，手機省下近一倍垂直空間） -->
-      <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+      <div id="benchRowGrid" class="grid grid-cols-2 gap-1.5 sm:gap-2">
         <div class="bg-slate-950/75 border border-sky-500/30 rounded-xl px-2 sm:px-3 py-1.5 flex items-center justify-between gap-1.5 min-h-[36px] sm:min-h-[42px]">
           <div class="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-sky-300 shrink-0">
             <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
@@ -1257,7 +1482,7 @@
       </div>
 
       <!-- 主棋盤外框 -->
-      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2 sm:p-3 space-y-2">
+      <div id="boardCardOuter" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2 sm:p-3 space-y-2">
         <div class="hidden sm:flex items-center justify-between text-[11px] font-bold px-1">
           <span class="text-sky-300">🔵 藍方 (我方 x=0) 往右進攻 →</span>
           <span class="text-amber-300">🏁 x=3 我方衝線底線</span>
@@ -1273,7 +1498,7 @@
         <div id="boardColRuler" class="hidden grid grid-cols-4 gap-1.5 sm:gap-2.5 pl-6 text-center text-[10px] font-mono font-extrabold text-sky-300/85 select-none">
           <span>x=0</span><span>x=1</span><span>x=2</span><span>x=3</span>
         </div>
-        <div class="flex items-stretch gap-1.5">
+        <div id="boardFlexRow" class="flex items-stretch gap-1.5">
           <div id="boardRowRuler" class="hidden flex-col justify-around w-5 shrink-0 text-right pr-0.5 text-[10px] font-mono font-extrabold text-amber-300/85 select-none"></div>
           <div id="boardWrapper" class="relative w-full flex-1 min-w-0">
             <div id="chessBoard" class="grid grid-cols-4 gap-1.5 sm:gap-2.5"></div>
@@ -1471,7 +1696,7 @@
      *************************************************************************/
     const Config = {
       READ_ONLY_MODE: false,
-      APP_VERSION: 'v3.13',
+      APP_VERSION: 'v3.14',
       APP_BUILD_DATE: '2027.01.01',
       DEFAULT_CLOUD_URL: 'https://script.google.com/macros/s/AKfycbxE0IKTzVsxt3G3BTT53Lifp-Ep650YobUpsQy4PAC-48CAcA0CVb8rrJlVkP05e6qP-w/exec',
       STORAGE_KEY: 'ocean_chess_openings_v1',
@@ -9457,6 +9682,7 @@
       let lastQueriedPos = '';
       let lastRenderPayload = null;
       let visibleOrderedItems = [];
+      let lastTopMoveInfo = null;
       let revealInferiorForPos = '';
       let prefetchTimer = null;
       let prefetchRunId = 0;
@@ -9621,6 +9847,7 @@
         if (!panel) return;
         lastRenderPayload = payload;
         visibleOrderedItems = [];
+        lastTopMoveInfo = null;
         if (!panelOpen || !payload) {
           panel.classList.add('hidden');
           return;
@@ -10094,6 +10321,34 @@
             </div>
           `;
         }).join('');
+
+        if (isMeTurn && visibleOrderedItems.length > 0 && visibleOrderedItems[0]?.item?.mv) {
+          const topIt = visibleOrderedItems[0].item;
+          lastTopMoveInfo = {
+            posStr,
+            mv: topIt.mv,
+            label: topIt.label,
+            result: topIt.result,
+            dtm: topIt.dtm,
+            isMercy: isMercyActive,
+            isTerminal: Boolean(topIt.isTerminal),
+            nextRepCount: topIt.nextRepCount || 1,
+            isRecorded: Boolean(topIt.isRecorded)
+          };
+        } else {
+          lastTopMoveInfo = null;
+        }
+        if (typeof UI !== 'undefined' && curPosLive) {
+          const nextBest = UI.getBoardBestMove(curPosLive);
+          const nextSig = nextBest
+            ? `${curPosLive.cols}x${curPosLive.rows}|${Rules.moveSignature({ side: 'me', move: nextBest.move })}|${nextBest.source}|${nextBest.tbInfo?.isMercy ? 1 : 0}`
+            : '';
+          if (nextSig !== UI._lastDrawnBestSig) {
+            UI.renderCenterPanel({ skipTbNotify: true });
+          } else {
+            UI.updatePopupMiniBar(curPosLive);
+          }
+        }
 
         const inferiorTipHtml = hasAnyInferiorGroups
           ? (hiddenInferiorCount > 0
@@ -10885,6 +11140,7 @@
 
         if (!is4x3) {
           visibleOrderedItems = [];
+          lastTopMoveInfo = null;
           if (prefetchTimer) {
             clearTimeout(prefetchTimer);
             prefetchTimer = null;
@@ -10908,11 +11164,23 @@
         }
       }
 
+      function getTopRecommendedMove(posInfo) {
+        if (!posInfo || posInfo.cols !== 4 || posInfo.rows !== 3 || posInfo.winner || posInfo.turnSide !== 'me') return null;
+        const conv = stateToDobutsuPos(posInfo.board, posInfo.bench, 'me', 4, 3);
+        if (!conv.ok) return null;
+        const mercyNow = typeof Store.isMpMercyModeActive === 'function' && Store.isMpMercyModeActive();
+        if (lastTopMoveInfo && lastTopMoveInfo.posStr === conv.pos && lastTopMoveInfo.isMercy === mercyNow) {
+          return lastTopMoveInfo;
+        }
+        return null;
+      }
+
       return {
         stateToDobutsuPos,
         parseDobutsuMoveToPuka,
         queryPosition: queryApi,
         getCachedHeatmapData,
+        getTopRecommendedMove,
         getCacheSize: () => cache.size,
         executeVisibleRow,
         getVisibleRowCount: () => visibleOrderedItems.length,
@@ -10943,6 +11211,7 @@
         activeMode: 'solo',
         mpFirstTurn: 'me',
         mpMercyMode: false,
+        popupModeOverride: null,
         openingIndex: 0,
         userHasPickedOpening: false,
         mobileStickyBoard: true,
@@ -14393,6 +14662,215 @@
         }
       },
 
+      _lastDrawnBestSig: '',
+
+      isPopupCompactAutoTarget() {
+        return typeof window !== 'undefined' && window.innerHeight <= 520 && window.innerWidth < 640;
+      },
+
+      isPopupCompactActive() {
+        const ov = Store.state.popupModeOverride;
+        if (ov === 'on') return true;
+        if (ov === 'off') return false;
+        return UI.isPopupCompactAutoTarget();
+      },
+
+      togglePopupCompactMode() {
+        const nextActive = !UI.isPopupCompactActive();
+        Store.state.popupModeOverride = nextActive ? 'on' : 'off';
+        UI.syncPopupCompactMode({ forceRedraw: true });
+        UI.renderCenterPanel({ skipTbNotify: true });
+        Utils.showToast(nextActive
+          ? '🪟 已開啟「彈窗純棋盤模式」（只留棋盤＋自動高亮最佳解）'
+          : '⊞ 已切回完整畫面');
+      },
+
+      syncPopupBoardSize(pos) {
+        const wrapper = document.getElementById('boardWrapper');
+        if (!wrapper) return;
+        const active = UI.isPopupCompactActive();
+        if (!active) {
+          wrapper.style.width = '';
+          wrapper.style.maxWidth = '';
+          return;
+        }
+        const flexRow = document.getElementById('boardFlexRow');
+        const p = pos || Store.computePosition(false);
+        const cols = p?.cols || 4;
+        const rows = p?.rows || 3;
+        const rect = flexRow ? flexRow.getBoundingClientRect() : null;
+        const availW = rect && rect.width > 40 ? rect.width : Math.max(160, window.innerWidth - 20);
+        const availH = rect && rect.height > 40 ? rect.height : Math.max(120, window.innerHeight - 78);
+        const fitW = Math.max(120, Math.floor(Math.min(availW, availH * (cols / rows))));
+        wrapper.style.width = `${fitW}px`;
+        wrapper.style.maxWidth = `${fitW}px`;
+      },
+
+      syncPopupCompactMode(options = {}) {
+        const { forceRedraw = false } = options || {};
+        const active = UI.isPopupCompactActive();
+        const prev = document.documentElement.classList.contains('popup-compact');
+        document.documentElement.classList.toggle('popup-compact', active);
+        const toggleBtn = document.getElementById('popupCompactToggleBtn');
+        if (toggleBtn) {
+          toggleBtn.className = active
+            ? 'lg:hidden px-2 py-1.5 rounded-xl bg-sky-500/30 border border-sky-400/70 text-xs font-extrabold text-sky-100 transition'
+            : 'lg:hidden px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-200 transition';
+        }
+        const curPos = Store.computePosition(false);
+        UI.updatePopupMiniBar(curPos);
+        UI.syncPopupBoardSize(curPos);
+        if (prev !== active || forceRedraw) {
+          requestAnimationFrame(() => {
+            const p = Store.computePosition(false);
+            UI.syncPopupBoardSize(p);
+            if (p) UI.drawBoardArrows(p);
+          });
+        }
+      },
+
+      updatePopupMiniBar(pos) {
+        const bar = document.getElementById('popupMiniBar');
+        if (!bar) return;
+        const st = Store.state;
+        const isMp = !Config.READ_ONLY_MODE && st.activeMode === 'multiplayer';
+
+        const modeBtn = document.getElementById('popupModeSwitchBtn');
+        if (modeBtn) {
+          modeBtn.textContent = isMp ? '🤖單人' : '👥多人';
+          modeBtn.className = isMp
+            ? 'px-1.5 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600/45 border border-sky-400/60 text-[11px] font-extrabold text-sky-100 shrink-0 transition'
+            : 'px-1.5 py-1 rounded-lg bg-violet-950/80 hover:bg-violet-900 border border-violet-400/50 text-[11px] font-extrabold text-violet-100 shrink-0 transition';
+        }
+
+        const ftBtn = document.getElementById('popupFirstTurnBtn');
+        if (ftBtn) {
+          ftBtn.classList.toggle('hidden', !isMp);
+          if (isMp) {
+            const enFirst = st.mpFirstTurn === 'enemy';
+            ftBtn.textContent = enFirst ? '🟠敵先' : '🔵我先';
+            ftBtn.className = enFirst
+              ? 'px-1.5 py-1 rounded-lg bg-orange-500/25 border border-orange-400/65 text-[11px] font-extrabold text-orange-100 shrink-0 transition'
+              : 'px-1.5 py-1 rounded-lg bg-sky-500/25 border border-sky-400/65 text-[11px] font-extrabold text-sky-100 shrink-0 transition';
+          }
+        }
+
+        const mercyBtn = document.getElementById('popupMercyBtn');
+        if (mercyBtn) {
+          mercyBtn.classList.toggle('hidden', !isMp);
+          if (isMp) {
+            const on = Store.isMpMercyModeActive();
+            mercyBtn.textContent = on ? '💧放水中' : '💧放水';
+            mercyBtn.className = on
+              ? 'px-1.5 py-1 rounded-lg bg-cyan-500/35 border border-cyan-300/75 text-[11px] font-extrabold text-cyan-100 shrink-0 transition'
+              : 'px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-extrabold text-slate-300 shrink-0 transition';
+          }
+        }
+
+        const undoBtn = document.getElementById('popupUndoBtn');
+        if (undoBtn) {
+          const canUndo = (st.path || []).length > 0;
+          undoBtn.disabled = !canUndo;
+          undoBtn.classList.toggle('opacity-40', !canUndo);
+        }
+
+        const pill = document.getElementById('popupStatusPill');
+        if (pill) {
+          if (!pos) {
+            pill.textContent = '請選開局';
+            pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black truncate max-w-[110px] shrink-0';
+            return;
+          }
+          const isWin = pos.winner === 'me' || (TreeUtils.isTerminalNode(pos.node) && (pos.node.win === 'capture' || pos.node.win === 'goal'));
+          const isLoss = pos.winner === 'enemy';
+          if (isWin) {
+            pill.textContent = '🏆 必勝終局';
+            pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-emerald-500/30 border border-emerald-400/65 text-emerald-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+          } else if (isLoss) {
+            pill.textContent = '💀 我方落敗';
+            pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-rose-500/30 border border-rose-400/65 text-rose-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+          } else if (pos.turnSide === 'enemy') {
+            pill.textContent = '🟠 敵方回合';
+            pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-orange-500/25 border border-orange-400/55 text-orange-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+          } else {
+            const bestMe = UI.getBoardBestMove(pos);
+            if (bestMe && bestMe.tbInfo) {
+              const ti = bestMe.tbInfo;
+              if (ti.result === 'win') {
+                pill.textContent = ti.isMercy ? `💧放水 +${ti.dtm}p` : (ti.isTerminal ? `🏆 #${ti.dtm} 絕殺` : `⭐ +${ti.dtm}p`);
+                pill.className = ti.isMercy
+                  ? 'ml-auto px-1.5 py-0.5 rounded-md bg-cyan-500/30 border border-cyan-300/65 text-cyan-100 text-[10px] font-black truncate max-w-[110px] shrink-0'
+                  : 'ml-auto px-1.5 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/60 text-emerald-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+              } else if (ti.result === 'draw') {
+                pill.textContent = '🤝 和局最佳';
+                pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-slate-700/80 border border-slate-500 text-slate-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+              } else {
+                pill.textContent = `🛡 抵抗 ${ti.dtm}p`;
+                pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/55 text-rose-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+              }
+            } else if (st.aiRunning) {
+              pill.textContent = '⏳ 算最佳解';
+              pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-violet-500/30 border border-violet-400/60 text-violet-100 text-[10px] font-black truncate max-w-[110px] shrink-0 animate-pulse';
+            } else {
+              pill.textContent = '🔵 我方回合';
+              pill.className = 'ml-auto px-1.5 py-0.5 rounded-md bg-blue-500/25 border border-blue-400/55 text-blue-100 text-[10px] font-black truncate max-w-[110px] shrink-0';
+            }
+          }
+        }
+      },
+
+      // 取得目前盤面輪我方時應於棋盤高亮並可一鍵執行的「最佳解」
+      // - 4×3：放水模式／彈窗模式／無原錄時直接取終局表第 1 名（自動遵守放水與避和）
+      // - 4×4：優先原錄正解，無原錄時若 Fairy-SF 已算出最佳解則直接高亮
+      getBoardBestMove(pos) {
+        if (!pos || pos.winner || pos.turnSide !== 'me') return null;
+        const st = Store.state;
+        if (st.recordMode || st.replaceMode || st.pvPreviewIndex !== null) return null;
+        const node = pos.node;
+        const recMeStep = node && !Array.isArray(node) && !TreeUtils.isTerminalNode(node)
+          && node.side === 'me' && node.move && node.move.action !== 'pass'
+          ? node
+          : null;
+
+        if (pos.cols === 4 && pos.rows === 3) {
+          const tbTop = typeof DobutsuTablebase !== 'undefined' && typeof DobutsuTablebase.getTopRecommendedMove === 'function'
+            ? DobutsuTablebase.getTopRecommendedMove(pos)
+            : null;
+          const isMercy = typeof Store.isMpMercyModeActive === 'function' && Store.isMpMercyModeActive();
+          const preferTb = isMercy || UI.isPopupCompactActive() || !recMeStep;
+          if (tbTop && tbTop.mv && preferTb) {
+            const tbSig = Rules.moveSignature({ side: 'me', move: tbTop.mv });
+            const recSig = recMeStep ? Rules.moveSignature(recMeStep) : '';
+            const matchedStep = (recMeStep && tbSig && tbSig === recSig) ? recMeStep : null;
+            return {
+              move: matchedStep ? matchedStep.move : tbTop.mv,
+              step: matchedStep,
+              source: matchedStep ? 'tb_rec' : 'tb',
+              tbInfo: tbTop,
+              color: tbTop.isMercy ? '#22d3ee' : (tbTop.result === 'win' ? '#34d399' : '#38bdf8')
+            };
+          }
+          if (recMeStep) {
+            return {
+              move: recMeStep.move,
+              step: recMeStep,
+              source: 'rec',
+              tbInfo: tbTop || null,
+              color: '#38bdf8'
+            };
+          }
+          return null;
+        }
+
+        if (recMeStep) {
+          return { move: recMeStep.move, step: recMeStep, source: 'rec', color: '#38bdf8' };
+        }
+        if (st.aiResult && st.aiResult.side === 'me' && Array.isArray(st.aiResult.pv) && st.aiResult.pv[0] && st.aiResult.pv[0].action !== 'pass') {
+          return { move: st.aiResult.pv[0], step: null, source: 'ai', color: '#a78bfa' };
+        }
+        return null;
+      },
+
       drawBoardArrows(pos) {
         const svg = document.getElementById('arrowOverlay');
         if (!svg || !pos) return;
@@ -14403,31 +14881,43 @@
         let previews = [];
         if (Store.state.hoverPreview) {
           previews = [Store.state.hoverPreview];
-        } else if (pos.node && !TreeUtils.isTerminalNode(pos.node)) {
-          if (!Array.isArray(pos.node) && pos.node.move && pos.node.move.action !== 'pass') {
-            const isEnemy = pos.node.side === 'enemy';
-            const isEsc = TreeUtils.isEscapeStep(pos.node);
+        } else {
+          const boardBestMe = UI.getBoardBestMove(pos);
+          if (boardBestMe && boardBestMe.move && boardBestMe.move.action !== 'pass') {
             previews = [{
-              side: pos.node.side,
-              action: pos.node.move.action,
-              piece: pos.node.move.piece,
-              from: pos.node.move.from,
-              to: pos.node.move.to,
-              color: isEnemy ? (isEsc ? '#facc15' : '#fb923c') : '#38bdf8'
+              side: 'me',
+              action: boardBestMe.move.action,
+              piece: boardBestMe.move.piece,
+              from: boardBestMe.move.from,
+              to: boardBestMe.move.to,
+              color: boardBestMe.color || '#38bdf8'
             }];
-          } else if (Array.isArray(pos.node)) {
-            const vis = Rules.getDisplayEnemyBranches(pos.node, pos.board, pos.bench, pos.cols, pos.rows).visible;
-            if (vis.length === 1 && vis[0]?.move && vis[0].move.action !== 'pass') {
-              const single = vis[0];
-              const isEsc = TreeUtils.isEscapeStep(single);
+          } else if (pos.node && !TreeUtils.isTerminalNode(pos.node)) {
+            if (!Array.isArray(pos.node) && pos.node.move && pos.node.move.action !== 'pass') {
+              const isEnemy = pos.node.side === 'enemy';
+              const isEsc = TreeUtils.isEscapeStep(pos.node);
               previews = [{
-                side: single.side,
-                action: single.move.action,
-                piece: single.move.piece,
-                from: single.move.from,
-                to: single.move.to,
-                color: single.side === 'me' ? '#38bdf8' : (isEsc ? '#facc15' : '#fb923c')
+                side: pos.node.side,
+                action: pos.node.move.action,
+                piece: pos.node.move.piece,
+                from: pos.node.move.from,
+                to: pos.node.move.to,
+                color: isEnemy ? (isEsc ? '#facc15' : '#fb923c') : '#38bdf8'
               }];
+            } else if (Array.isArray(pos.node)) {
+              const vis = Rules.getDisplayEnemyBranches(pos.node, pos.board, pos.bench, pos.cols, pos.rows).visible;
+              if (vis.length === 1 && vis[0]?.move && vis[0].move.action !== 'pass') {
+                const single = vis[0];
+                const isEsc = TreeUtils.isEscapeStep(single);
+                previews = [{
+                  side: single.side,
+                  action: single.move.action,
+                  piece: single.move.piece,
+                  from: single.move.from,
+                  to: single.move.to,
+                  color: single.side === 'me' ? '#38bdf8' : (isEsc ? '#facc15' : '#fb923c')
+                }];
+              }
             }
           }
         }
@@ -14723,7 +15213,8 @@
         });
       },
 
-      renderCenterPanel() {
+      renderCenterPanel(options = {}) {
+        const { skipTbNotify = false } = options || {};
         const pos = Store.computePosition(false);
         const st = Store.state;
         const boardEl = document.getElementById('chessBoard');
@@ -14945,6 +15436,10 @@
         renderBench(meBenchEl, 'me');
 
         const meStep = !interactiveBoard && node && !Array.isArray(node) && !TreeUtils.isTerminalNode(node) && node.side === 'me' ? node : null;
+        const boardBestMe = (!interactiveBoard && !st.replaceMode && !pvPreviewActive) ? UI.getBoardBestMove(pos) : null;
+        UI._lastDrawnBestSig = boardBestMe
+          ? `${cols}x${rows}|${Rules.moveSignature({ side: 'me', move: boardBestMe.move })}|${boardBestMe.source}|${boardBestMe.tbInfo?.isMercy ? 1 : 0}`
+          : '';
 
         const rawEnemyBranchList = !interactiveBoard && !st.replaceMode
           ? (Array.isArray(node) ? node : (node && !TreeUtils.isTerminalNode(node) && node.side === 'enemy' ? [node] : []))
@@ -15216,23 +15711,35 @@
                 extraClass += ' cursor-pointer';
                 cell.title = '點選此藍棋可直接於合法格顯示 4×3 終局表手數熱力標記';
               }
-              if (meStep && meStep.move) {
-                if (meStep.move.from && meStep.move.from[0] === x && meStep.move.from[1] === y) extraClass += ' cell-origin-me';
-                if (meStep.move.to && meStep.move.to[0] === x && meStep.move.to[1] === y) {
+              if (boardBestMe && boardBestMe.move) {
+                const bm = boardBestMe.move;
+                if (bm.from && bm.from[0] === x && bm.from[1] === y) extraClass += ' cell-origin-me';
+                if (bm.to && bm.to[0] === x && bm.to[1] === y) {
                   extraClass += ' cell-target-me cursor-pointer';
-                  if (meStep.move.action === 'drop') {
+                  if (bm.action === 'drop') {
                     extraClass += ' cell-drop-me';
-                    const dInfo = Config.PIECE_INFO[meStep.move.piece] || { name: meStep.move.piece, emoji: '' };
+                    const dInfo = Config.PIECE_INFO[bm.piece] || { name: bm.piece, emoji: '' };
                     if (!piece) {
                       dropGhostHtml = `
                         <div class="drop-ghost-chip drop-ghost-me">
                           <span class="text-[10px] font-black text-sky-200">⬇ 空降</span>
-                          <span class="text-lg leading-none">${Utils.getPieceIconHtml(meStep.move.piece)}</span>
+                          <span class="text-lg leading-none">${Utils.getPieceIconHtml(bm.piece)}</span>
                           <span class="text-[11px] font-extrabold">${dInfo.name}</span>
                         </div>
                       `;
                     }
                     badgeHtml = `<span class="absolute bottom-1.5 right-1.5 z-20 px-1.5 h-[18px] rounded-md bg-sky-500 text-white text-[10px] font-black flex items-center justify-center shadow">⬇空降</span>`;
+                  } else if (boardBestMe.tbInfo && (boardBestMe.source === 'tb' || boardBestMe.tbInfo.isMercy || UI.isPopupCompactActive())) {
+                    const tbI = boardBestMe.tbInfo;
+                    const bestTag = tbI.result === 'win'
+                      ? (tbI.isMercy ? `💧+${tbI.dtm}p` : (tbI.isTerminal ? `#${tbI.dtm}殺` : `⭐+${tbI.dtm}p`))
+                      : (tbI.result === 'draw' ? '🤝和' : `🛡${tbI.dtm}p`);
+                    const bestCls = tbI.isMercy
+                      ? 'bg-cyan-400 text-slate-950'
+                      : (tbI.result === 'win' ? 'bg-emerald-400 text-slate-950' : (tbI.result === 'draw' ? 'bg-slate-600 text-white' : 'bg-rose-500 text-white'));
+                    badgeHtml = `<span class="absolute bottom-1 right-1 z-20 px-1 h-[16px] rounded ${bestCls} text-[9px] font-black flex items-center justify-center shadow">${bestTag}</span>`;
+                  } else if (boardBestMe.source === 'ai') {
+                    badgeHtml = `<span class="absolute bottom-1 right-1 z-20 px-1 h-[16px] rounded bg-violet-400 text-slate-950 text-[9px] font-black flex items-center justify-center shadow">🐟AI</span>`;
                   }
                 }
               }
@@ -15356,9 +15863,14 @@
         }
 
         UI.renderBoardQuickActionBar(pos);
+        UI.updatePopupMiniBar(pos);
+        UI.syncPopupBoardSize(pos);
         UI.refreshBoardTbHeatmap();
-        if (typeof DobutsuTablebase !== 'undefined') DobutsuTablebase.onBoardPositionChanged(pos);
-        requestAnimationFrame(() => UI.drawBoardArrows(pos));
+        if (!skipTbNotify && typeof DobutsuTablebase !== 'undefined') DobutsuTablebase.onBoardPositionChanged(pos);
+        requestAnimationFrame(() => {
+          UI.syncPopupBoardSize(pos);
+          UI.drawBoardArrows(pos);
+        });
       },
 
       renderBoardQuickActionBar(pos) {
@@ -15756,7 +16268,13 @@
             return;
           }
 
-          // 未選棋時：若直接點我方正解的目標格仍照舊一鍵推進；若點其他我方棋子則開啟格內熱力標記
+          // 未選棋時：若直接點我方高亮最佳解（含終局表第 1 名／放水最慢必勝／原錄正解）的目標格即一鍵執行；若點其他我方棋子則開啟格內熱力標記
+          const bestMe4x3 = UI.getBoardBestMove(pos);
+          if (bestMe4x3 && bestMe4x3.move?.to && bestMe4x3.move.to[0] === x && bestMe4x3.move.to[1] === y) {
+            if (bestMe4x3.step) Store.executeStep(bestMe4x3.step);
+            else Store.commitSandboxMove(bestMe4x3.move, { skipAutoAi: true });
+            return;
+          }
           if (meStep && meStep.move?.to && meStep.move.to[0] === x && meStep.move.to[1] === y) {
             Store.executeStep(meStep);
             return;
@@ -15765,6 +16283,16 @@
             st.navSelectedFrom = [x, y];
             st.navSelectedDrop = null;
             UI.renderCenterPanel();
+            return;
+          }
+        }
+
+        // 4×4 輪到我方時（如無原錄但 Fairy-SF 已算出最佳解）：點一下高亮目標格直接執行
+        if (turnSide === 'me' && !isTerminalWin && !is4x3Board) {
+          const bestMe4x4 = UI.getBoardBestMove(pos);
+          if (bestMe4x4 && bestMe4x4.move?.to && bestMe4x4.move.to[0] === x && bestMe4x4.move.to[1] === y) {
+            if (bestMe4x4.step) Store.executeStep(bestMe4x4.step);
+            else Store.commitSandboxMove(bestMe4x4.move, { skipAutoAi: false });
             return;
           }
         }
@@ -16129,6 +16657,15 @@
 
         const curPosNow = Store.computePosition(false);
         UI.renderBoardQuickActionBar(curPosNow);
+        UI.updatePopupMiniBar(curPosNow);
+        if (curPosNow && curPosNow.rows >= 4 && curPosNow.turnSide === 'me') {
+          const nextBest = UI.getBoardBestMove(curPosNow);
+          const nextSig = nextBest ? `${curPosNow.cols}x${curPosNow.rows}|${Rules.moveSignature({ side: 'me', move: nextBest.move })}|${nextBest.source}|0` : '';
+          if (nextSig !== UI._lastDrawnBestSig) {
+            UI.renderCenterPanel({ skipTbNotify: true });
+            return;
+          }
+        }
 
         requestAnimationFrame(() => {
           const p = Store.computePosition(false);
@@ -19283,8 +19820,8 @@
               <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                 <div class="font-extrabold text-sky-200">✨ ${Config.APP_VERSION} 更新亮點</div>
                 <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300 leading-relaxed">
-                  <li><strong>💧 多人「放水模式」（最慢必勝・避和）</strong>：多人對戰區新增 <code>💧 放水模式</code> 開關（預設關，單人區與觀看版不受影響）；開啟後 4×3 終局表輪我方改優先推薦「<strong>還沒重複過盤面 → 最慢必勝（拖最多步才贏）</strong>」，第 3 次重複和棋一律沉底避開，空白鍵／數字鍵 1 與棋盤熱力標記同步連動</li>
-                  <li><strong>👥 多人區鎖定 4×3 基礎開局 ＋ 觀看版移除多人</strong>：承襲 v3.12 精簡多人區與純單人唯讀分享版</li>
+                  <li><strong>🪟 彈窗純棋盤極簡模式（自動偵測矮視窗＋一鍵切換）</strong>：在手機橫屏遊戲旁開浮動小視窗（高度 ≤ 520px）自動進入極簡模式，整屏零捲動只留「超薄頂欄＋精簡備戰＋滿版棋盤」，隱藏右側列表與 <code>+ 新增路線</code>，輪我方直接於棋盤自動高亮最佳解（4×3 終局表含放水模式／4×4 原錄或 Fairy-SF 最佳解）且點一下目標格即可執行</li>
+                  <li><strong>💧 多人「放水模式」（最慢必勝・避和）</strong>：多人對戰區支援 <code>💧 放水模式</code>，優先挑「未重複盤面 → 最慢必勝」並避開三次重複和局（彈窗頂欄亦可一鍵切換先後手與放水）</li>
                   <li><strong>🔁 即時和局警戒 ＋ Fairy-SF 主動避和</strong>：盤面重複第 2／3 次即時警示、完整歷史步傳入引擎、自動 <code>PV×3</code> 避和（改路皆必敗則保和）</li>
                   <li><strong>⚡ 4×3 終局表極速體驗</strong>：原錄非最快即時提醒、下一步背景預抓、同速最少應手排序與一鍵 <code>🔍 查非最快</code></li>
                 </ul>
@@ -21743,7 +22280,10 @@
           'sidebarModeSwitchGroup',
           'mpFirstTurnBar',
           'openingModeBadge',
-          'openingFirstTurnBadge'
+          'openingFirstTurnBadge',
+          'popupModeSwitchBtn',
+          'popupFirstTurnBtn',
+          'popupMercyBtn'
         ].forEach((id) => {
           const el = bodyHost.querySelector(`#${id}`);
           if (el) el.remove();
@@ -22005,6 +22545,24 @@
           Store.applyMobileStickyBoard(!Store.state.mobileStickyBoard, true);
           Utils.showToast(Store.state.mobileStickyBoard ? '📌 已開啟手機釘選棋盤（預覽路線免上下滑）' : '📌 已關閉手機釘選棋盤（恢復大棋盤捲動）');
         });
+        bindClick('popupCompactToggleBtn', () => UI.togglePopupCompactMode());
+        bindClick('popupExpandBtn', () => UI.togglePopupCompactMode());
+        bindClick('popupOpenDrawerBtn', () => UI.setMobileDrawer(!Store.state.mobileDrawerOpen));
+        bindClick('popupMoreBtn', () => UI.setMobileToolsMenu(!Store.state.mobileToolsOpen));
+        bindClick('popupUndoBtn', () => Store.undoStep());
+        bindClick('popupResetBtn', () => Store.resetToStart());
+        bindClick('popupModeSwitchBtn', () => {
+          if (Config.READ_ONLY_MODE) return;
+          Store.setActiveMode(Store.state.activeMode === 'multiplayer' ? 'solo' : 'multiplayer');
+        });
+        bindClick('popupFirstTurnBtn', () => {
+          if (Config.READ_ONLY_MODE || Store.state.activeMode !== 'multiplayer') return;
+          Store.setMpFirstTurn(Store.state.mpFirstTurn === 'enemy' ? 'me' : 'enemy');
+        });
+        bindClick('popupMercyBtn', () => {
+          if (Config.READ_ONLY_MODE || Store.state.activeMode !== 'multiplayer') return;
+          Store.setMpMercyMode(!Store.state.mpMercyMode);
+        });
         bindClick('openHotkeyBtn', Modals.openHotkeyModal);
         bindClick('openProvenManagerBtn', Modals.openProvenCacheModal);
 
@@ -22199,6 +22757,7 @@
 
         window.addEventListener('resize', () => {
           Store.syncMobileStickyOffset();
+          UI.syncPopupCompactMode({ forceRedraw: false });
           if (!UI.isMobileViewport() && (Store.state.mobileDrawerOpen || Store.state.mobileToolsOpen)) {
             UI.setMobileDrawer(false);
             UI.setMobileToolsMenu(false);
@@ -22210,6 +22769,7 @@
         window.addEventListener('orientationchange', () => {
           setTimeout(() => {
             Store.syncMobileStickyOffset();
+            UI.syncPopupCompactMode({ forceRedraw: false });
             if (!UI.isMobileViewport() && (Store.state.mobileDrawerOpen || Store.state.mobileToolsOpen)) {
               UI.setMobileDrawer(false);
               UI.setMobileToolsMenu(false);
@@ -22448,6 +23008,7 @@
         Store.applyThreatWarn(true, false);
         Store.applyCoordRuler(false, false);
         Store.applyMobileStickyBoard(savedMobileStickyBoard, false);
+        UI.syncPopupCompactMode({ forceRedraw: false });
         Store.applyAiTimeLimit(savedAiTimeLimit, false);
         Store.updateWorkerStatusBadge();
         if (typeof FairyEngine !== 'undefined') {
